@@ -1,0 +1,29 @@
+<!DOCTYPE html>
+<html lang="de" xmlns:th="http://www.thymeleaf.org">
+<body>
+<section th:fragment="fristen" class="fristen-dokument">
+    <h2>Fristen</h2>
+    <p th:if="${#lists.isEmpty(fristen)}" class="leise">Keine Fristen erkannt.</p>
+    <ul class="liste fristen">
+        <li th:each="f : ${fristen}" th:classappend="${f.stufe}">
+            <div><strong th:text="${f.datum}">Datum</strong> <span class="status" th:text="${f.art}">Frist</span>
+                <span th:if="${f.erledigt}" class="status gut">erledigt</span></div>
+            <small class="leise" th:text="${f.beschreibung}">…</small>
+            <form th:unless="${f.erledigt}" th:action="@{/fristen/{id}/erledigt(id=${f.id})}" method="post">
+                <input type="hidden" name="zurueck" th:value="@{/dokumente/{d}(d=${dokumentId})}">
+                <button class="zweitrangig">Erledigt</button></form>
+        </li>
+    </ul>
+    <details>
+        <summary>Frist von Hand eintragen</summary>
+        <form th:action="@{/fristen/dokument/{id}(id=${dokumentId})}" method="post" class="filter">
+            <label>Datum<input type="date" name="datum" required></label>
+            <label>Uhrzeit (optional)<input type="time" name="uhrzeit"></label>
+            <label>Art<select name="art"><option th:each="a : ${arten}" th:value="${a}" th:text="${a.anzeige()}">Frist</option></select></label>
+            <label>Beschreibung<input name="text" placeholder="z. B. Widerspruch einlegen"></label>
+            <button type="submit">Eintragen</button>
+        </form>
+    </details>
+</section>
+</body>
+</html>

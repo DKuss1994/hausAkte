@@ -1,0 +1,11 @@
+# Nur für deploy/sicherung-test.sh: Wegwerf-Installation ohne App, ohne Ollama-Brücke und ohne belegte Ports
+services:
+  app:
+    profiles: ["nie"]
+  ollama-bruecke:
+    profiles: ["nie"]
+  scanfreigabe:
+    profiles: ["nie"]
+  caddy:
+    ports: !reset []
+    depends_on: !reset []

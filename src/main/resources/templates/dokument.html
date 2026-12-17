@@ -1,0 +1,99 @@
+<!DOCTYPE html>
+<html lang="de" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragmente :: kopf(${dokument.titel})}"></head>
+<body>
+<header th:replace="~{fragmente :: navigation}"></header>
+<main class="inhalt">
+    <p><a th:href="@{/dokumente}">← Dokumente</a></p>
+    <h1 th:text="${dokument.titel}">Titel</h1>
+    <div th:replace="~{fragmente :: meldungen}"></div>
+    <dl class="felder">
+        <dt>Status</dt><dd><span class="status" th:text="${dokument.status}">wartet</span></dd>
+        <dt>Art</dt><dd th:text="${artName} ?: 'noch nicht erkannt'">Rechnung</dd>
+        <dt>Ablage</dt><dd>
+            <a th:if="${ordnerId}" th:href="@{/ordner/{id}(id=${ordnerId})}" th:text="${ordnerPfad}">Haushalt / Rechnungen</a>
+            <span th:if="${kannWeg}">kann weg (nicht abgelegt)</span>
+            <span th:if="${ordnerId == null and !kannWeg}">noch nicht einsortiert</span>
+        </dd>
+        <dt>Person</dt><dd th:text="${dokument.personen}">Daniel</dd>
+        <dt>Erfasst</dt><dd th:text="|${dokument.erfasst} von ${erfasstVon}|">15.12.2026</dd>
+    </dl>
+    <p th:if="${verarbeitung.fehlergrund}" class="meldung fehler" role="alert"
+       th:text="|Verarbeitung fehlgeschlagen: ${verarbeitung.fehlergrund}|">Fehler</p>
+    <ul th:if="${!#lists.isEmpty(verarbeitung.warnungen)}" class="warnungen">
+        <li th:each="w : ${verarbeitung.warnungen}" th:text="${w}">Das Foto ist unscharf.</li>
+    </ul>
+    <p th:if="${verarbeitung.inArbeit}" class="leise" id="aktualisierung" data-sekunden="15">
+        Wird im Hintergrund verarbeitet – diese Seite aktualisiert sich von selbst.
+    </p>
+    <div class="aktionen">
+        <a th:if="${verarbeitung.hatPdf}" class="knopf" th:href="@{/dokumente/{id}/pdf(id=${dokument.id})}" target="_blank">PDF öffnen</a>
+        <a th:if="${verarbeitung.text != null and #strings.containsIgnoreCase(verarbeitung.text, 'Dienstplan')}" class="knopf"
+           th:href="@{/dienstplan/{id}(id=${dokument.id})}">Dienstplan prüfen &amp; exportieren</a>
+        <a th:unless="${verarbeitung.text != null and #strings.containsIgnoreCase(verarbeitung.text, 'Dienstplan')}"
+           class="knopf zweitrangig" th:href="@{/dienstplan/{id}(id=${dokument.id})}">Als Dienstplan auswerten …</a>
+        <form th:if="${verarbeitung.kannNeuVerarbeitetWerden}" th:action="@{/dokumente/{id}/neu-verarbeiten(id=${dokument.id})}" method="post">
+            <button type="submit" class="zweitrangig">Neu verarbeiten</button>
+        </form>
+    </div>
+    <img th:if="${dokument.hatVorschau}" class="vorschau" th:src="@{/dokumente/{id}/vorschau(id=${dokument.id})}" alt="Vorschau der ersten Seite">
+
+    <details th:if="${verarbeitung.text}" class="ocr-text">
+        <summary th:text="|Erkannter Text (Sicherheit ${verarbeitung.konfidenz})|">Erkannter Text</summary>
+        <pre th:text="${verarbeitung.text}">Text</pre>
+    </details>
+
+    <div th:if="${dokument.status == 'bitte bestätigen'}" class="pruefstand pruefen">
+        <strong th:text="|Automatisch eingeordnet als ${artName} – stimmt das?|">Stimmt das?</strong>
+        <form th:action="@{/dokumente/{id}/bestaetigen(id=${dokument.id})}" method="post">
+            <button type="submit">Passt so</button>
+        </form>
+        <span class="leise">Sonst unten bei „Einordnen“ korrigieren.</span>
+    </div>
+    <p th:if="${dokument.status == 'Klärung nötig'}"><a th:href="@{/klaerungen}">Zu dieser Datei gibt es eine Frage →</a></p>
+    <details class="werkzeuge" th:open="${ordnerId == null and !kannWeg}">
+        <summary>Einordnen</summary>
+        <form th:action="@{/dokumente/{id}/einordnen(id=${dokument.id})}" method="post">
+            <label>Dokumentart
+                <select name="art" required>
+                    <option th:each="a : ${arten}" th:value="${a.schluessel}" th:text="${a.name}" th:selected="${a.schluessel == art}">Rechnung</option>
+                </select>
+            </label>
+            <label>Gehört zu
+                <select name="person">
+                    <option value="">– automatisch –</option>
+                    <option th:each="p : ${personenAuswahl}" th:value="${p.id}" th:text="${p.name}" th:selected="${#strings.equals(p.id, personId)}">Daniel</option>
+                </select>
+            </label>
+            <label>Ordner
+                <select name="ordner">
+                    <option value="">automatisch nach Dokumentart</option>
+                    <option th:each="z : ${ziele}" th:value="${z.id}" th:text="${z.name}">Haushalt / Rechnungen</option>
+                </select>
+            </label>
+            <button type="submit">Einordnen</button>
+        </form>
+    </details>
+
+    <div id="zusammenfassung" th:attr="data-url=@{/zusammenfassung/dokument/{id}(id=${dokument.id})}"></div>
+    <div id="dubletten" th:attr="data-url=@{/dubletten/dokument/{id}(id=${dokument.id})}"></div>
+    <div id="fristen" th:attr="data-url=@{/fristen/dokument/{id}(id=${dokument.id})}"></div>
+
+    <h2>Originale</h2>
+    <ul class="liste">
+        <li th:each="o : ${originale}">
+            <a th:href="@{/dokumente/{id}/original/{nr}(id=${dokument.id},nr=${o.nr})}" target="_blank">
+                <strong th:text="${o.dateiname}">datei.jpg</strong>
+                <small th:text="|${o.format} · ${o.groesse}|">JPG · 1,2 MB</small>
+            </a>
+        </li>
+    </ul>
+    <form th:action="@{/dokumente/{id}/loeschen(id=${dokument.id})}" method="post" class="loeschen"
+          onsubmit="return confirm('Dokument mit allen Dateien endgültig löschen?')">
+        <button type="submit" class="zweitrangig">Dokument löschen</button>
+    </form>
+</main>
+<script th:src="@{/js/aktualisieren.js}" defer></script>
+<script th:src="@{/js/fristen.js}" defer></script>
+</body>
+</html>

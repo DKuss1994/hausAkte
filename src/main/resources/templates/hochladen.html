@@ -1,0 +1,34 @@
+<!DOCTYPE html>
+<html lang="de" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragmente :: kopf('Hochladen')}"></head>
+<body>
+<header th:replace="~{fragmente :: navigation}"></header>
+<main class="inhalt">
+    <h1>Hochladen</h1>
+    <form id="upload" th:action="@{/hochladen}" method="post" enctype="multipart/form-data">
+        <label class="ablagezone" id="ablagezone">
+            <input id="dateien" name="dateien" type="file" multiple
+                   accept="image/jpeg,image/png,image/heic,image/heif,.heic,.heif,application/pdf,.zip,application/zip">
+            <strong>Dateien auswählen</strong>
+            <span>oder hierher ziehen – JPG, PNG, HEIC, PDF oder ZIP</span>
+        </label>
+        <label>Gehört zu
+            <select name="person" id="person">
+                <option value="">automatisch erkennen</option>
+                <option th:each="p : ${personen}" th:value="${p.id}" th:text="${p.name}">Daniel</option>
+            </select>
+        </label>
+        <button type="submit">Hochladen</button>
+    </form>
+
+    <ul class="liste ergebnisse" id="ergebnisse">
+        <li th:each="e : ${ergebnisse}" th:classappend="${#strings.toLowerCase(e.art)}">
+            <strong th:text="${e.dateiname}">datei.jpg</strong>
+            <small th:text="${e.meldung}">Gespeichert</small>
+            <a th:if="${e.vorhandenesId}" th:href="@{/dokumente/{id}(id=${e.vorhandenesId})}">Vorhandenes ansehen</a>
+        </li>
+    </ul>
+</main>
+<script th:src="@{/js/hochladen.js}" defer></script>
+</body>
+</html>

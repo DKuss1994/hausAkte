@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html lang="de" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragmente :: kopf('Aufbewahrung')}"></head>
+<body>
+<header th:replace="~{fragmente :: navigation}"></header>
+<main class="inhalt">
+    <h1>Aufbewahrung</h1>
+    <p class="leise">Richtwerte für Privathaushalte, keine Rechtsberatung. Die digitale Kopie bleibt in hausAkte –
+        hier geht es nur darum, ob das <strong>Papier</strong> noch aufgehoben werden sollte. Nichts wird automatisch gelöscht.</p>
+
+    <h2 th:text="|Papier darf weg (${#lists.size(darfWeg)})|">Papier darf weg</h2>
+    <p th:if="${#lists.isEmpty(darfWeg)}" class="leise">Nichts.</p>
+    <ul class="liste">
+        <li th:each="z : ${darfWeg}">
+            <a th:href="@{/dokumente/{id}(id=${z.id})}" th:text="${z.titel}">Titel</a>
+            <small class="leise" th:text="|${z.datumText} · ${z.art} · aufbewahren bis ${z.bis}|">…</small>
+        </li>
+    </ul>
+
+    <h2 th:text="|Frist endet bald (${#lists.size(bald)})|">bald</h2>
+    <p th:if="${#lists.isEmpty(bald)}" class="leise">Nichts.</p>
+    <ul class="liste">
+        <li th:each="z : ${bald}">
+            <a th:href="@{/dokumente/{id}(id=${z.id})}" th:text="${z.titel}">Titel</a>
+            <small class="leise" th:text="|${z.datumText} · ${z.art} · aufbewahren bis ${z.bis}|">…</small>
+        </li>
+    </ul>
+
+    <details>
+        <summary>Richtwerte je Dokumentart</summary>
+        <table class="tabelle">
+            <thead><tr><th>Dokumentart</th><th>Aufbewahren</th><th>Steuer</th></tr></thead>
+            <tbody>
+            <tr th:each="a : ${regeln}">
+                <td th:text="${a.name()}">Rechnung</td>
+                <td th:text="${a.aufbewahrungJahre() == null} ? 'dauerhaft' : |${a.aufbewahrungJahre()} Jahre nach Jahresende|">2 Jahre</td>
+                <td th:text="${a.steuerrelevant()} ? 'ja' : ''">ja</td>
+            </tr>
+            </tbody>
+        </table>
+        <p class="leise">Ändern unter „Dokumentarten“ mit <code>aufbewahrung_jahre</code> und <code>steuer</code>.</p>
+    </details>
+</main>
+</body>
+</html>

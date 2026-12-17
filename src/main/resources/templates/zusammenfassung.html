@@ -1,0 +1,19 @@
+<!DOCTYPE html>
+<html lang="de" xmlns:th="http://www.thymeleaf.org">
+<body>
+<section th:fragment="baustein" class="zusammenfassung">
+    <th:block th:if="${zusammenfassung != null}">
+        <h2>Kurz gesagt</h2>
+        <p th:text="${zusammenfassung.kurz()}">Die Stadtwerke rechnen ab.</p>
+        <ul th:unless="${#lists.isEmpty(zusammenfassung.punkte())}">
+            <li th:each="p : ${zusammenfassung.punkte()}" th:text="${p}">Guthaben 112,40 €</li>
+        </ul>
+        <p class="leise"><small>Automatisch vom lokalen Sprachmodell erstellt – im Zweifel gilt das Original.</small></p>
+    </th:block>
+    <p th:if="${laeuft}" class="leise">Zusammenfassung wird erstellt …</p>
+    <form th:unless="${laeuft}" th:action="@{/zusammenfassung/dokument/{id}(id=${dokumentId})}" method="post">
+        <button type="submit" class="link" th:text="${zusammenfassung != null} ? 'Neu zusammenfassen' : 'Zusammenfassen'">Zusammenfassen</button>
+    </form>
+</section>
+</body>
+</html>

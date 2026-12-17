@@ -1,0 +1,28 @@
+<!DOCTYPE html>
+<html lang="de" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#2f5d50">
+    <title>Anmelden – hausAkte</title>
+    <link rel="stylesheet" th:href="@{/css/app.css}">
+</head>
+<body class="anmeldung">
+<main class="karte">
+    <h1>hausAkte</h1>
+    <p class="leise">Die Dokumentenablage der Familie</p>
+    <p th:if="${param.error}" class="meldung fehler" role="alert">Benutzername oder Passwort stimmt nicht.</p>
+    <p th:if="${param.abgemeldet}" class="meldung">Du bist abgemeldet.</p>
+    <form th:action="@{/login}" method="post">
+        <label>Benutzername
+            <input name="username" autocomplete="username" autocapitalize="none" required autofocus>
+        </label>
+        <label>Passwort
+            <input name="password" type="password" autocomplete="current-password" required>
+        </label>
+        <label class="haken"><input type="checkbox" name="angemeldet-bleiben" checked> Angemeldet bleiben</label>
+        <button type="submit">Anmelden</button>
+    </form>
+</main>
+</body>
+</html>

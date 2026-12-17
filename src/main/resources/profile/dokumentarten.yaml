@@ -1,0 +1,115 @@
+# Dokumentarten von hausAkte – in der App unter „Dokumentarten“ bearbeitbar.
+#
+#   schluessel        technischer Name (a–z, 0–9, Bindestrich)
+#   name              Anzeigename
+#   schluesselwoerter typische Wörter/Wendungen (Groß-/Kleinschreibung egal) – je eindeutiger, desto besser
+#   ausschluss        Wörter, die gegen diese Art sprechen
+#   ziel              Zielordner; {person} = Ordner der erkannten Person, {jahr}/{monat} = Dokumentdatum
+#   kann_weg          true = Papier muss nicht aufbewahrt werden (wird nicht abgelegt)
+#   standard_person   Person, wenn keine erkannt wird (z. B. Haushalt)
+#   steuer            true/false: gehört in die Steuer-Jahresmappe (ohne Angabe: Richtwert der App)
+#   aufbewahrung_jahre Jahre nach Ende des Dokumentjahres oder „dauerhaft“ (ohne Angabe: Richtwert der App)
+#                     Richtwerte für Privathaushalte, keine Rechtsberatung.
+
+- schluessel: dienstplan
+  name: Dienstplan
+  schluesselwoerter: [Dienstplanauskunft, Dienstplan, Schichtplan]
+  ziel: "{person}/Arbeit/Dienstpläne/{jahr}"
+
+- schluessel: gehaltsabrechnung
+  name: Gehaltsabrechnung
+  schluesselwoerter: [Lohn- und Gehaltsabrechnung, Gehaltsabrechnung, Entgeltabrechnung, Verdienstbescheinigung, Nettoverdienst, Gesamtbrutto, Zahlbetrag]
+  ausschluss: [Lohnsteuerbescheinigung]
+  ziel: "{person}/Arbeit/Gehaltsabrechnungen/{jahr}"
+
+- schluessel: lohnsteuerbescheinigung
+  name: Lohnsteuerbescheinigung
+  schluesselwoerter: [Lohnsteuerbescheinigung, Ausdruck der elektronischen Lohnsteuerbescheinigung]
+  ziel: "{person}/Steuern/{jahr}"
+
+- schluessel: arbeitsvertrag
+  name: Arbeitsvertrag & Arbeitgeber
+  schluesselwoerter: [Arbeitsvertrag, Arbeitgeber, Arbeitszeugnis, Kündigung des Arbeitsverhältnisses, Abmahnung, Urlaubsantrag]
+  ziel: "{person}/Arbeit"
+
+- schluessel: bundeswehr
+  name: Bundeswehr
+  schluesselwoerter: [Bundeswehr, Karrierecenter, Bundesamt für das Personalmanagement, BAPersBw, Reservist, Reservistendienst, Wehrdienst, Truppenteil]
+  ziel: "{person}/Bundeswehr"
+
+- schluessel: arbeitsagentur
+  name: Arbeitsagentur & Jobcenter
+  schluesselwoerter: [Bundesagentur für Arbeit, Agentur für Arbeit, Jobcenter, Vermittlungsvorschlag, Arbeitslosengeld, Bürgergeld]
+  ziel: "{person}/Behörden/Arbeitsagentur"
+
+- schluessel: finanzamt
+  name: Finanzamt & Steuern
+  schluesselwoerter: [Finanzamt, Steuerbescheid, Einkommensteuer, Steuererklärung, Steuer-Identifikationsnummer]
+  ausschluss: [Lohn- und Gehaltsabrechnung]
+  ziel: "{person}/Steuern/{jahr}"
+
+- schluessel: behoerde
+  name: Behördenschreiben
+  schluesselwoerter: [Bürgeramt, Stadt Musterstadt, Familienkasse, Kindergeld, Elterngeld, Landesamt, Bescheid, Ordnungsamt]
+  ziel: "{person}/Behörden"
+
+- schluessel: rente
+  name: Rentenversicherung
+  schluesselwoerter: [Deutsche Rentenversicherung, Renteninformation, Rentenauskunft, Versicherungsverlauf, Kontenklärung,
+                      Rentenversicherungsnummer, Rentenbescheid, Altersrente, Erwerbsminderungsrente, Entgeltpunkte,
+                      Zusatzversorgung, Zusatzversorgungskasse, KZVK, VBL, Betriebsrente, Riester]
+  ausschluss: [Lohn- und Gehaltsabrechnung, Entgeltabrechnung, Verdienstabrechnung, Nettoverdienst, Lohnsteuerbescheinigung]
+  ziel: "{person}/Rente"
+  aufbewahrung_jahre: dauerhaft
+
+- schluessel: gesundheit
+  name: Arzt & Krankenkasse
+  schluesselwoerter: [Krankenkasse, Techniker Krankenkasse, AOK, Barmer, Arztpraxis, Praxis für, Rezept, Befund, Arbeitsunfähigkeitsbescheinigung, Zahnarzt, Impfung]
+  ziel: "{person}/Gesundheit"
+
+- schluessel: kita-schule
+  name: Kita & Schule
+  schluesselwoerter: [Kita, Kindertagesstätte, Kindergarten, Schule, Grundschule, Elternbrief, Zeugnis, Betreuungsvertrag, Elternbeitrag]
+  ziel: "{person}/Kita & Schule"
+
+- schluessel: versicherung
+  name: Versicherung
+  schluesselwoerter: [Versicherungsschein, Police, Versicherungsnummer, Haftpflicht, Hausrat, Kfz-Versicherung, Lebensversicherung, Beitragsrechnung]
+  ausschluss: [Krankenkasse, Sozialversicherung, Lohn- und Gehaltsabrechnung]
+  ziel: "Haushalt/Versicherungen"
+  standard_person: Haushalt
+
+- schluessel: wohnen
+  name: Wohnen & Nebenkosten
+  schluesselwoerter: [Mietvertrag, Vermieter, Nebenkostenabrechnung, Betriebskostenabrechnung, Stadtwerke, Abschlag, Zählerstand, Grundsteuer]
+  ziel: "Haushalt/Wohnen"
+  standard_person: Haushalt
+
+- schluessel: auto
+  name: Auto
+  schluesselwoerter: [Kfz-Steuer, Fahrzeugschein, Zulassungsbescheinigung, Hauptuntersuchung, TÜV, Kennzeichen, Werkstatt, Inspektion]
+  ziel: "Haushalt/Auto"
+  standard_person: Haushalt
+
+- schluessel: bank
+  name: Bank & Konto
+  schluesselwoerter: [Kontoauszug, Sparkasse, Volksbank, Kreditkarte, Depot, Darlehen, Kontoführung]
+  ziel: "Haushalt/Bank"
+  standard_person: Haushalt
+
+- schluessel: vertrag
+  name: Vertrag
+  schluesselwoerter: [Vertragsnummer, Kündigungsfrist, Vertragslaufzeit, Auftragsbestätigung, Vertragsbestätigung]
+  ziel: "Haushalt/Verträge"
+  standard_person: Haushalt
+
+- schluessel: rechnung
+  name: Rechnung
+  schluesselwoerter: [Rechnungsnummer, Rechnungsbetrag, Rechnungsdatum, Zahlungsziel, zahlbar bis, Gesamtbetrag]
+  ziel: "Haushalt/Rechnungen/{jahr}"
+  standard_person: Haushalt
+
+- schluessel: werbung
+  name: Werbung
+  schluesselwoerter: [Rabatt, Gutschein, Gutscheincode, Angebot, jetzt bestellen, Newsletter, Aktion, Code]
+  kann_weg: true

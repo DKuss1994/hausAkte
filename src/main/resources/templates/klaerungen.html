@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html lang="de" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragmente :: kopf('Klärungen')}"></head>
+<body>
+<header th:replace="~{fragmente :: navigation}"></header>
+<main class="inhalt">
+    <h1>Klärungen</h1>
+    <div th:replace="~{fragmente :: meldungen}"></div>
+    <p th:if="${#lists.isEmpty(fragen)}" class="leise">Keine offenen Fragen – alles einsortiert.</p>
+    <p th:if="${zuBestaetigen > 0}"><a th:href="@{/bestaetigen}" th:text="|${zuBestaetigen} automatisch eingeordnete Dokumente warten auf ein kurzes OK →|">Zum Bestätigen</a></p>
+    <section th:each="f : ${fragen}" class="frage">
+        <a th:href="@{/dokumente/{id}(id=${f.dokumentId})}" class="frage-bild">
+            <img th:if="${f.hatVorschau}" th:src="@{/dokumente/{id}/vorschau(id=${f.dokumentId})}" alt="Vorschau">
+            <small th:text="${f.titel}">foto</small>
+        </a>
+        <div>
+            <strong th:text="${f.frage}">Wem gehört das?</strong>
+            <div class="vorschlaege">
+                <form th:each="v : ${f.vorschlaege}" th:action="@{/klaerungen/{id}(id=${f.id})}" method="post">
+                    <input type="hidden" name="art" th:value="${v.art}">
+                    <input type="hidden" name="person" th:value="${v.person}">
+                    <button type="submit" th:text="${v.text}">Daniel Mustermann</button>
+                </form>
+            </div>
+            <details>
+                <summary>Etwas anderes …</summary>
+                <form th:action="@{/klaerungen/{id}(id=${f.id})}" method="post" class="anders">
+                    <select name="art" aria-label="Dokumentart">
+                        <option th:each="a : ${arten}" th:value="${a.schluessel}" th:text="${a.name}">Rechnung</option>
+                    </select>
+                    <select name="person" aria-label="Person">
+                        <option value="">– keine Person –</option>
+                        <option th:each="p : ${personen}" th:value="${p.id}" th:text="${p.name}">Daniel</option>
+                    </select>
+                    <button type="submit" class="zweitrangig">Übernehmen</button>
+                </form>
+                <p class="leise">Neue Dokumentart? Unter <a th:href="@{/dokumentarten}">Arten</a> anlegen, dann hier auswählen.</p>
+            </details>
+            <small class="leise" th:unless="${#lists.isEmpty(f.gruende)}" th:text="'Erkannt: ' + ${#strings.listJoin(f.gruende, ', ')}">Gründe</small>
+        </div>
+    </section>
+</main>
+</body>
+</html>

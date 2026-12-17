@@ -1,0 +1,24 @@
+<!DOCTYPE html>
+<html lang="de" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragmente :: kopf('Personen')}"></head>
+<body>
+<header th:replace="~{fragmente :: navigation}"></header>
+<main class="inhalt">
+    <h1>Personen</h1>
+    <div th:replace="~{fragmente :: meldungen}"></div>
+    <ul class="liste">
+        <li th:each="p : ${personen}" th:attr="data-person-id=${p.id},data-person-name=${p.name}">
+            <form th:action="@{/personen/{id}(id=${p.id})}" method="post" class="zeile">
+                <input name="name" th:value="${p.name}" aria-label="Name" required>
+                <button type="submit" class="zweitrangig">Umbenennen</button>
+            </form>
+        </li>
+    </ul>
+    <h2>Neue Person</h2>
+    <form th:action="@{/personen}" method="post" class="zeile">
+        <input name="name" placeholder="Name" aria-label="Name der neuen Person" required>
+        <button type="submit">Anlegen</button>
+    </form>
+</main>
+</body>
+</html>

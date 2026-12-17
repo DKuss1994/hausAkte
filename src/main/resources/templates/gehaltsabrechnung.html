@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html lang="de" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragmente :: kopf('Gehaltsabrechnung')}"></head>
+<body>
+<header th:replace="~{fragmente :: navigation}"></header>
+<main class="inhalt">
+    <p><a th:href="@{/gehalt}">← Gehalt</a> · <a th:href="@{/dokumente/{id}(id=${a.id})}">Dokument &amp; Foto</a></p>
+    <h1 th:text="'Abrechnung ' + ${a.monat}">Abrechnung 02.2026</h1>
+    <p class="leise" th:text="${a.arbeitgeber}">Arbeitgeber</p>
+    <div th:replace="~{fragmente :: meldungen}"></div>
+    <div class="pruefstand" th:classappend="${a.sicher} ? 'gut' : 'pruefen'">
+        <strong th:text="${a.sicher} ? 'Alles nachgerechnet: Zeilen, Summen, Abzüge und Netto stimmen.' : 'Bitte mit dem Papier vergleichen:'">Prüfung</strong>
+        <ul th:unless="${a.sicher}"><li th:each="b : ${befunde}" th:text="${b}">Befund</li></ul>
+    </div>
+    <details th:unless="${#lists.isEmpty(hinweise)}" class="leise">
+        <summary th:text="|Automatisch berücksichtigt (${#lists.size(hinweise)})|">Automatisch berücksichtigt</summary>
+        <ul><li th:each="h : ${hinweise}" th:text="${h}">Hinweis</li></ul>
+    </details>
+    <dl class="felder">
+        <dt>Brutto</dt><dd th:text="${a.brutto}">2.384,34 €</dd>
+        <dt>Abzüge</dt><dd th:text="${summeAbzuege}">627,27 €</dd>
+        <dt>Netto</dt><dd th:text="${a.netto}">1.757,07 €</dd>
+        <dt>Auszahlung</dt><dd th:text="${a.auszahlung}">1.757,07 €</dd>
+    </dl>
+    <h2>Lohnarten</h2>
+    <div class="tabelle-rahmen">
+        <table class="tabelle">
+            <thead><tr><th>Art</th><th>Bezeichnung</th><th>Std.</th><th>Satz</th><th>Zuschl.</th><th>Betrag</th></tr></thead>
+            <tbody>
+            <tr th:each="p : ${positionen}" th:classappend="${p.unsicher} ? 'markiert' : ''">
+                <td th:text="${p.lohnart}">2000</td><td th:text="${p.text}">Zeitlohn</td><td class="zahl" th:text="${p.stunden}">46,00</td>
+                <td class="zahl" th:text="${p.satz}">17,91 €</td><td th:text="${p.zuschlag}"></td><td class="zahl" th:text="${p.betrag}">823,86 €</td>
+            </tr>
+            </tbody>
+        </table>
+    </div>
+    <details class="werkzeuge" th:open="${!a.sicher}">
+        <summary>Werte vom Papier korrigieren</summary>
+        <p class="leise">Nur ausfüllen, was auf dem Papier anders steht – leere Felder bleiben, wie sie sind.
+            Danach wird alles neu nachgerechnet. Die Korrekturen bleiben auch beim erneuten Auslesen erhalten.</p>
+        <form th:action="@{/gehalt/{id}/korrektur(id=${a.id})}" method="post">
+            <div class="tabelle-rahmen">
+                <table class="tabelle">
+                    <thead><tr><th>Art</th><th>Bezeichnung</th><th>Std.</th><th>Betrag</th></tr></thead>
+                    <tbody>
+                    <tr th:each="p, i : ${positionen}" th:classappend="${p.unsicher} ? 'markiert' : ''">
+                        <td th:text="${p.lohnart}">2000</td><td th:text="${p.text}">Zeitlohn</td>
+                        <td><input th:name="|stunden.${i.index}|" inputmode="decimal" size="6" th:placeholder="${p.stunden}" aria-label="Stunden"></td>
+                        <td><input th:name="|betrag.${i.index}|" inputmode="decimal" size="9" th:placeholder="${p.betrag}" aria-label="Betrag"></td>
+                    </tr>
+                    </tbody>
+                </table>
+            </div>
+            <div class="filter">
+                <label>Monat<input name="monat" placeholder="z. B. 02.2026" th:attr="placeholder=${a.monat}"></label>
+                <label>Brutto<input name="brutto" inputmode="decimal" th:placeholder="${a.brutto}"></label>
+                <label>Summe Abzüge<input name="abzuege" inputmode="decimal" th:placeholder="${summeAbzuege}"></label>
+                <label>Netto<input name="netto" inputmode="decimal" th:placeholder="${a.netto}"></label>
+                <label>Auszahlung<input name="auszahlung" inputmode="decimal" th:placeholder="${a.auszahlung}"></label>
+            </div>
+            <button type="submit">Übernehmen und neu prüfen</button>
+        </form>
+        <form th:if="${korrigiert}" th:action="@{/gehalt/{id}/korrektur/verwerfen(id=${a.id})}" method="post"
+              onsubmit="return confirm('Alle Korrekturen verwerfen und neu auslesen?')">
+            <button type="submit" class="zweitrangig">Korrekturen verwerfen</button>
+        </form>
+    </details>
+
+    <h2>Abgleich mit dem Dienstplan</h2>
+    <p th:unless="${abgleich}" class="leise">Für diesen Monat liegt kein ausgewerteter Dienstplan vor.</p>
+    <th:block th:if="${abgleich}">
+        <div class="tabelle-rahmen">
+            <table class="tabelle">
+                <thead><tr><th></th><th>laut Plan</th><th>laut Abrechnung</th></tr></thead>
+                <tbody>
+                <tr th:each="z : ${abgleich.zeilen()}" th:classappend="${z.abweichung()} ? 'markiert' : ''">
+                    <td th:text="${z.name()}">Nachtstunden</td><td class="zahl" th:text="${z.soll()}">13:00</td><td class="zahl" th:text="${z.ist()}">10:00</td>
+                </tr>
+                </tbody>
+            </table>
+        </div>
+        <ul class="leise"><li th:each="h : ${abgleich.hinweise()}" th:text="${h}">Hinweis</li></ul>
+    </th:block>
+</main>
+</body>
+</html>

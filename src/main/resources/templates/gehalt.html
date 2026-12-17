@@ -1,0 +1,27 @@
+<!DOCTYPE html>
+<html lang="de" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragmente :: kopf('Gehalt')}"></head>
+<body>
+<header th:replace="~{fragmente :: navigation}"></header>
+<main class="inhalt">
+    <h1>Gehaltsabrechnungen</h1>
+    <p th:if="${#lists.isEmpty(zeilen)}" class="leise">Noch keine Abrechnungen ausgelesen.</p>
+    <p th:unless="${#lists.isEmpty(fehlend)}" class="meldung fehler" th:text="'Es fehlen: ' + ${#strings.listJoin(fehlend, ', ')}">Es fehlen</p>
+    <div class="tabelle-rahmen" th:unless="${#lists.isEmpty(zeilen)}">
+        <table class="tabelle">
+            <thead><tr><th>Monat</th><th>Brutto</th><th>Netto</th><th>Auszahlung</th><th>Prüfung</th></tr></thead>
+            <tbody>
+            <tr th:each="z : ${zeilen}">
+                <td><a th:href="@{/gehalt/{id}(id=${z.id})}" th:text="${z.monat}">02.2026</a></td>
+                <td class="zahl" th:text="${z.brutto}">2.384,34 €</td>
+                <td class="zahl" th:text="${z.netto}">1.757,07 €</td>
+                <td class="zahl" th:text="${z.auszahlung}">1.757,07 €</td>
+                <td><span class="status" th:classappend="${z.sicher} ? 'gut' : 'pruefen'" th:text="${z.sicher} ? 'stimmt' : 'bitte prüfen'">stimmt</span></td>
+            </tr>
+            </tbody>
+        </table>
+    </div>
+    <div class="aktionen"><a class="knopf zweitrangig" th:href="@{/gehalt/csv}">CSV herunterladen</a></div>
+</main>
+</body>
+</html>

@@ -1,0 +1,28 @@
+<!DOCTYPE html>
+<html lang="de" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragmente :: kopf('Steuer')}"></head>
+<body>
+<header th:replace="~{fragmente :: navigation}"></header>
+<main class="inhalt">
+    <h1 th:text="|Steuer-Mappe ${jahr}|">Steuer-Mappe 2025</h1>
+    <div class="chips">
+        <a th:each="j : ${jahre}" th:href="@{/steuer(jahr=${j})}" th:text="${j}" th:classappend="${j == jahr} ? 'aktiv' : ''">2025</a>
+    </div>
+    <p class="leise">Alles, was für die Steuererklärung dieses Jahres wichtig sein kann: Lohnsteuerbescheinigungen, Bescheide,
+        Rechnungen von Handwerkern, Versicherungen, Gesundheit, Kinderbetreuung usw. Welche Arten dazugehören, steht unter „Dokumentarten“ (steuer).</p>
+    <p th:if="${anzahl == 0}" class="leise">Für dieses Jahr ist noch nichts dabei.</p>
+    <section th:each="e : ${jePerson}">
+        <h2 th:text="|${e.key} (${#lists.size(e.value)})|">Daniel Mustermann</h2>
+        <ul class="liste">
+            <li th:each="z : ${e.value}">
+                <a th:href="@{/dokumente/{id}(id=${z.id})}" th:text="${z.titel}">Titel</a>
+                <small class="leise" th:text="|${z.datumText} · ${z.art}|">…</small>
+            </li>
+        </ul>
+    </section>
+    <div class="aktionen" th:if="${anzahl > 0}">
+        <a class="knopf" th:href="@{/steuer/{j}.zip(j=${jahr})}" th:text="|Alles als ZIP herunterladen (${anzahl} Dokumente)|">ZIP</a>
+    </div>
+</main>
+</body>
+</html>

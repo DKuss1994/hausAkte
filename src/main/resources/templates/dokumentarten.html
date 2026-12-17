@@ -1,0 +1,25 @@
+<!DOCTYPE html>
+<html lang="de" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragmente :: kopf('Dokumentarten')}"></head>
+<body>
+<header th:replace="~{fragmente :: navigation}"></header>
+<main class="inhalt">
+    <h1>Dokumentarten</h1>
+    <div th:replace="~{fragmente :: meldungen}"></div>
+    <p class="leise">Jede Art hat Stichwörter zum Erkennen und einen Zielordner. Änderungen gelten für neue Dokumente.</p>
+    <ul class="liste kompakt">
+        <li th:each="a : ${arten}">
+            <strong th:text="${a.name}">Rechnung</strong>
+            <small th:text="${a.kannWeg} ? 'kann weg – wird nicht abgelegt' : ${a.ziel}">Haushalt/Rechnungen/{jahr}</small>
+        </li>
+    </ul>
+    <details>
+        <summary>Als YAML bearbeiten</summary>
+        <form th:action="@{/dokumentarten}" method="post">
+            <textarea name="yaml" rows="30" spellcheck="false" class="yaml" th:text="${yaml}"></textarea>
+            <button type="submit">Speichern</button>
+        </form>
+    </details>
+</main>
+</body>
+</html>

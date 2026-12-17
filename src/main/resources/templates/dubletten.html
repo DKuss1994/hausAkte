@@ -1,0 +1,30 @@
+<!DOCTYPE html>
+<html lang="de" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragmente :: kopf('Dubletten')}"></head>
+<body>
+<header th:replace="~{fragmente :: navigation}"></header>
+<main class="inhalt">
+    <h1>Mögliche Dubletten</h1>
+    <p class="leise">Schreiben, die wahrscheinlich zweimal erfasst wurden. Das neuere wird links gezeigt.</p>
+    <p th:if="${#lists.isEmpty(paare)}" class="leise">Keine Dubletten gefunden.</p>
+    <article th:each="p : ${paare}" class="dublette">
+        <div class="paar">
+            <a th:href="@{/dokumente/{id}(id=${p.neuer})}" class="mit-vorschau">
+                <img th:src="@{/dokumente/{id}/vorschau(id=${p.neuer})}" alt="" loading="lazy" onerror="this.remove()">
+                <strong th:text="${p.neuerTitel}">neu</strong><small>neuer</small></a>
+            <a th:href="@{/dokumente/{id}(id=${p.aelter})}" class="mit-vorschau">
+                <img th:src="@{/dokumente/{id}/vorschau(id=${p.aelter})}" alt="" loading="lazy" onerror="this.remove()">
+                <strong th:text="${p.aelterTitel}">alt</strong><small>älter</small></a>
+        </div>
+        <p class="leise" th:text="|Übereinstimmung ${#numbers.formatDecimal(p.aehnlichkeit * 100, 1, 0)} %|">93 %</p>
+        <div class="aktionen">
+            <form th:action="@{/dokumente/{id}/loeschen(id=${p.neuer})}" method="post"
+                  onsubmit="return confirm('Das neuere Dokument endgültig löschen?')">
+                <button type="submit">Neueres löschen</button></form>
+            <form th:action="@{/dubletten/{id}/keine(id=${p.id})}" method="post">
+                <button type="submit" class="zweitrangig">Keine Dublette</button></form>
+        </div>
+    </article>
+</main>
+</body>
+</html>

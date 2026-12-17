@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html lang="de" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragmente :: kopf('Ordner')}"></head>
+<body>
+<header th:replace="~{fragmente :: navigation}"></header>
+<main class="inhalt">
+    <nav class="brotkrumen" aria-label="Pfad">
+        <a th:href="@{/ordner}">Ablage</a>
+        <th:block th:each="k : ${kette}"> / <a th:href="@{/ordner/{id}(id=${k.id})}" th:text="${k.name}">Ordner</a></th:block>
+    </nav>
+    <h1 th:text="${name}">Ablage</h1>
+    <div th:replace="~{fragmente :: meldungen}"></div>
+
+    <p th:if="${kannWegAnzahl > 0}"><a th:href="@{/kann-weg}" th:text="|${kannWegAnzahl} Dokument(e) können weg (Werbung) →|">Kann weg</a></p>
+
+    <ul class="liste ordnerliste">
+        <li th:each="o : ${unterordner}">
+            <a th:href="@{/ordner/{id}(id=${o.id})}">
+                <strong th:text="'📁 ' + ${o.name}">📁 Arbeit</strong>
+                <small th:text="${o.anzahl} == 1 ? '1 Dokument' : ${o.anzahl} + ' Dokumente'">3 Dokumente</small>
+            </a>
+        </li>
+    </ul>
+
+    <h2 th:if="${ordnerId == null}">Noch nicht einsortiert</h2>
+    <h2 th:if="${ordnerId != null and !#lists.isEmpty(dokumente)}">Dokumente</h2>
+    <p th:if="${ordnerId == null and #lists.isEmpty(dokumente)}" class="leise">Alles einsortiert.</p>
+    <ul class="liste">
+        <li th:each="d : ${dokumente}">
+            <a th:href="@{/dokumente/{id}(id=${d.id})}" class="mit-vorschau">
+                <img th:if="${d.hatVorschau}" th:src="@{/dokumente/{id}/vorschau(id=${d.id})}" alt="" loading="lazy">
+                <strong th:text="${d.titel}">Titel</strong>
+                <span class="status" th:text="${d.status}">fertig</span>
+                <small th:text="${d.erfasst}">15.12.2026</small>
+            </a>
+        </li>
+    </ul>
+
+    <p th:if="${ordnerId != null}"><a class="knopf zweitrangig" th:href="@{/ordner/{id}.zip(id=${ordnerId})}">Ordner als ZIP herunterladen</a></p>
+    <details class="werkzeuge">
+        <summary>Ordner bearbeiten</summary>
+        <form th:action="@{/ordner/neu}" method="post" class="zeile">
+            <input type="hidden" name="elternteil" th:value="${ordnerId}">
+            <input name="name" placeholder="Neuer Unterordner" aria-label="Name des neuen Ordners" required>
+            <button type="submit">Anlegen</button>
+        </form>
+        <th:block th:if="${ordnerId != null}">
+            <form th:action="@{/ordner/{id}/umbenennen(id=${ordnerId})}" method="post" class="zeile">
+                <input name="name" th:value="${name}" aria-label="Neuer Name" required>
+                <button type="submit" class="zweitrangig">Umbenennen</button>
+            </form>
+            <form th:action="@{/ordner/{id}/verschieben(id=${ordnerId})}" method="post" class="zeile">
+                <select name="ziel" aria-label="Verschieben nach">
+                    <option value="">(oberste Ebene)</option>
+                    <option th:each="z : ${ziele}" th:value="${z.id}" th:text="${z.name}">Ziel</option>
+                </select>
+                <button type="submit" class="zweitrangig">Verschieben</button>
+            </form>
+            <form th:action="@{/ordner/{id}/loeschen(id=${ordnerId})}" method="post"
+                  onsubmit="return confirm('Ordner wirklich löschen? Das geht nur, wenn er leer ist.')">
+                <button type="submit" class="zweitrangig">Ordner löschen</button>
+            </form>
+        </th:block>
+    </details>
+</main>
+</body>
+</html>

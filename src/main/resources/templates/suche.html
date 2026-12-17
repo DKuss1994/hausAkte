@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html lang="de" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragmente :: kopf('Suche')}"></head>
+<body>
+<header th:replace="~{fragmente :: navigation}"></header>
+<main class="inhalt">
+    <h1>Suche</h1>
+    <div th:replace="~{fragmente :: meldungen}"></div>
+    <div class="chips gespeichert" th:unless="${#lists.isEmpty(gespeichert)}">
+        <span th:each="g : ${gespeichert}" class="chip-mit-knopf">
+            <a th:href="@{/suche} + '?' + ${g.abfrage()}" th:text="${g.name()}">Stromrechnungen</a>
+            <form th:action="@{/suche/gespeichert/{id}/loeschen(id=${g.id()})}" method="post"
+                  onsubmit="return confirm('Diese gespeicherte Suche entfernen?')">
+                <button type="submit" class="link" aria-label="Entfernen" title="Entfernen">×</button></form>
+        </span>
+    </div>
+    <form th:action="@{/suche}" method="get" class="suchformular">
+        <div class="zeile">
+            <input type="search" name="q" th:value="${q}" placeholder="Suchbegriff, z. B. Abrechnung Februar" aria-label="Suchbegriff" autofocus>
+            <button type="submit">Suchen</button>
+        </div>
+        <div class="chips">
+            <a th:href="@{/suche(schnell='diesen-monat')}">Diesen Monat</a>
+            <a th:href="@{/suche(schnell='unbestaetigt')}">Unbestätigt</a>
+            <a th:href="@{/suche(schnell='neu')}">Zuletzt hinzugefügt</a>
+        </div>
+        <details th:open="${!#strings.isEmpty(person) or !#strings.isEmpty(ordner) or !#strings.isEmpty(art) or !#strings.isEmpty(von) or !#strings.isEmpty(bis) or !#strings.isEmpty(status)}">
+            <summary>Filter</summary>
+            <div class="filter">
+                <label>Person<select name="person"><option value="">alle</option>
+                    <option th:each="p : ${personen}" th:value="${p.id}" th:text="${p.name}" th:selected="${#strings.equals(p.id, person)}">Daniel</option></select></label>
+                <label>Ordner<select name="ordner"><option value="">alle</option>
+                    <option th:each="z : ${ziele}" th:value="${z.id}" th:text="${z.name}" th:selected="${z.id == ordner}">Ordner</option></select></label>
+                <label>Art<select name="art"><option value="">alle</option>
+                    <option th:each="a : ${arten}" th:value="${a.schluessel}" th:text="${a.name}" th:selected="${a.schluessel == art}">Rechnung</option></select></label>
+                <label>Status<select name="status"><option value="">alle</option>
+                    <option th:each="s : ${statusListe}" th:value="${s[0]}" th:text="${s[1]}" th:selected="${s[0] == status}">fertig</option></select></label>
+                <label>Datum von<input type="date" name="von" th:value="${von}"></label>
+                <label>bis<input type="date" name="bis" th:value="${bis}"></label>
+                <label>Sortierung<select name="sort">
+                    <option value="RELEVANZ" th:selected="${sort == 'RELEVANZ'}">Relevanz</option>
+                    <option value="DATUM" th:selected="${sort == 'DATUM'}">Datum</option>
+                    <option value="HINZUGEFUEGT" th:selected="${sort == 'HINZUGEFUEGT'}">zuletzt hinzugefügt</option>
+                    <option value="TITEL" th:selected="${sort == 'TITEL'}">Titel</option></select></label>
+            </div>
+        </details>
+    </form>
+    <p th:if="${gesucht}" class="leise" th:text="|${#lists.size(treffer)} Treffer (${dauerMs} ms)|">3 Treffer</p>
+    <div class="aktionen" th:if="${gesucht and !#lists.isEmpty(treffer)}">
+        <a class="knopf zweitrangig" th:href="@{/suche.zip} + '?' + ${abfrage}">Treffer als ZIP</a>
+        <details>
+            <summary>Suche speichern</summary>
+            <form th:action="@{/suche/speichern}" method="post" class="zeile">
+                <input type="hidden" name="abfrage" th:value="${abfrage}">
+                <input name="name" maxlength="60" placeholder="Name, z. B. Stromrechnungen" aria-label="Name der Suche" required>
+                <button type="submit">Speichern</button>
+            </form>
+        </details>
+    </div>
+    <ul class="liste">
+        <li th:each="t : ${treffer}">
+            <a th:href="@{/dokumente/{id}(id=${t.id})}" class="mit-vorschau">
+                <img th:if="${t.hatVorschau}" th:src="@{/dokumente/{id}/vorschau(id=${t.id})}" alt="" loading="lazy">
+                <strong th:text="${t.titel}">Titel</strong>
+                <small th:text="|${t.datum} · ${t.art} · ${t.status}|">15.12.2026 · Rechnung</small>
+                <span class="ausschnitt" th:utext="${t.ausschnittHtml}">… <mark>Treffer</mark> …</span>
+            </a>
+        </li>
+    </ul>
+</main>
+</body>
+</html>

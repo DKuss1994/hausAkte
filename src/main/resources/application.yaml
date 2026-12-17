@@ -1,0 +1,52 @@
+spring:
+  application:
+    name: hausakte
+  datasource:
+    url: ${HAUSAKTE_DB_URL:jdbc:postgresql://localhost:5432/hausakte}
+    username: ${HAUSAKTE_DB_BENUTZER:hausakte}
+    password: ${HAUSAKTE_DB_PASSWORT:}
+  threads:
+    virtual:
+      enabled: true
+  servlet:
+    multipart:
+      max-file-size: 500MB
+      max-request-size: 500MB
+  web:
+    locale: de_DE
+    locale-resolver: fixed
+
+server:
+  forward-headers-strategy: framework   # hinter Caddy (HTTPS)
+  servlet:
+    session:
+      cookie:
+        secure: ${HAUSAKTE_COOKIE_SECURE:true}
+        same-site: lax
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health
+  endpoint:
+    health:
+      show-details: never
+
+hausakte:
+  llm:
+    aktiv: ${HAUSAKTE_LLM_AKTIV:true}
+    url: ${HAUSAKTE_LLM_URL:http://host.docker.internal:11435}
+    modell: ${HAUSAKTE_LLM_MODELL:qwen2.5:7b-instruct}
+  dienstplan:
+    # Bekannte Dienst- und Auftragsnamen: OCR-Lesungen mit kleinen Fehlern werden diesen Namen zugeordnet
+    bekannte-namen: >-
+      Nachtschicht 1, Tagschicht 1, Tagschicht 1 Wochenende, Tagschicht 2 Früh, Tagschicht 2 Spät,
+      Urlaub, Freiwunsch - gesamt, Freiwunsch - tags, NORD Leitstelle, NORD Leitstelle 2025
+  daten:
+    verzeichnis: ${HAUSAKTE_DATEN_VERZEICHNIS:/data}
+  erst-einrichtung:            # nur beim allerersten Start (keine Benutzer in der Datenbank)
+    admin-login: ${HAUSAKTE_ADMIN_LOGIN:daniel}
+    admin-passwort: ${HAUSAKTE_ADMIN_PASSWORT:}
+    admin-name: ${HAUSAKTE_ADMIN_NAME:Daniel}
+    weitere-personen: ${HAUSAKTE_PERSONEN:}

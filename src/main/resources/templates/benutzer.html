@@ -1,0 +1,38 @@
+<!DOCTYPE html>
+<html lang="de" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragmente :: kopf('Benutzer')}"></head>
+<body>
+<header th:replace="~{fragmente :: navigation}"></header>
+<main class="inhalt">
+    <h1>Benutzer</h1>
+    <div th:replace="~{fragmente :: meldungen}"></div>
+    <ul class="liste">
+        <li th:each="b : ${benutzer}">
+            <strong th:text="${b.login}">daniel</strong>
+            <small th:text="|${b.rolle} · ${b.person}|">Admin · Daniel</small>
+        </li>
+    </ul>
+    <h2>Neuer Benutzer</h2>
+    <form th:action="@{/benutzer}" method="post">
+        <label>Benutzername
+            <input name="login" th:value="${eingabeLogin}" autocapitalize="none" autocomplete="off" required>
+        </label>
+        <label>Passwort (mindestens 10 Zeichen)
+            <input name="passwort" type="password" autocomplete="new-password" minlength="10" required>
+        </label>
+        <label>Person
+            <select name="person" required>
+                <option th:each="p : ${personen}" th:unless="${p.haushalt}" th:value="${p.id}" th:text="${p.name}">Mia</option>
+            </select>
+        </label>
+        <label>Rolle
+            <select name="rolle">
+                <option th:each="r : ${rollen}" th:value="${r}" th:text="${r.anzeige()}"
+                        th:selected="${r.name() == 'MITGLIED'}">Mitglied</option>
+            </select>
+        </label>
+        <button type="submit">Benutzer anlegen</button>
+    </form>
+</main>
+</body>
+</html>

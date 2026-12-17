@@ -1,0 +1,21 @@
+<!DOCTYPE html>
+<html lang="de" xmlns:th="http://www.thymeleaf.org">
+<body>
+    <th:block th:fragment="knoten(k)">
+        <details th:open="${k.klaerungen > 0}">
+            <summary>
+                <strong th:text="${k.name}">Ordner</strong>
+                <span class="leise" th:text="|${k.anzahl}| + (${k.neuestes} != null ? ' · zuletzt ' + ${#temporals.format(k.neuestes, 'dd.MM.yyyy')} : '')">3 · zuletzt …</span>
+                <span th:if="${k.klaerungen > 0}" class="zaehler" th:text="${k.klaerungen}" title="offene Fragen">1</span>
+            </summary>
+            <ul>
+                <li th:each="kind : ${k.kinder}"><th:block th:insert="~{baumknoten :: knoten(${kind})}"></th:block></li>
+                <li th:each="d : ${k.dokumente}" class="blatt">
+                    <a th:href="@{/dokumente/{id}(id=${d.id})}" th:text="${d.titel}">Dokument</a>
+                    <small class="leise" th:text="${#temporals.format(d.datum, 'dd.MM.yyyy')} + (${d.artName} != null ? ' · ' + ${d.artName} : '')">01.12.2026</small>
+                </li>
+            </ul>
+        </details>
+    </th:block>
+</body>
+</html>

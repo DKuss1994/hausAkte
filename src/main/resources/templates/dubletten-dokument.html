@@ -1,0 +1,14 @@
+<!DOCTYPE html>
+<html lang="de" xmlns:th="http://www.thymeleaf.org">
+<body>
+<div th:fragment="hinweis">
+    <div th:each="p : ${paare}" class="meldung warnung">
+        Wahrscheinlich doppelt erfasst – siehe
+        <a th:with="anderes=${p.neuer == dokumentId} ? ${p.aelter} : ${p.neuer},
+                    titel=${p.neuer == dokumentId} ? ${p.aelterTitel} : ${p.neuerTitel}"
+           th:href="@{/dokumente/{id}(id=${anderes})}" th:text="${titel}">anderes</a>.
+        <a th:href="@{/dubletten}">Prüfen →</a>
+    </div>
+</div>
+</body>
+</html>

@@ -1,0 +1,89 @@
+<!DOCTYPE html>
+<html lang="de" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragmente :: kopf('Dienstplan')}"></head>
+<body>
+<header th:replace="~{fragmente :: navigation}"></header>
+<main class="inhalt">
+    <p><a th:href="@{/dokumente/{id}(id=${dokumentId})}">← Dokument</a> · <a th:href="@{/dienstplaene}">Alle Dienstpläne</a></p>
+    <div th:replace="~{fragmente :: meldungen}"></div>
+
+    <th:block th:unless="${ausgewertet}">
+        <h1 th:text="${titel}">Dokument</h1>
+        <p>Dieses Dokument wurde noch nicht als Dienstplan ausgewertet.</p>
+        <form th:action="@{/dienstplan/{id}/auswerten(id=${dokumentId})}" method="post">
+            <button type="submit">Als Dienstplan auswerten</button>
+        </form>
+    </th:block>
+
+    <th:block th:if="${ausgewertet}">
+        <h1 th:text="|Dienstplan ${monat}|">Dienstplan Dezember 2026</h1>
+        <p class="leise" th:text="${person} + (${vorlaeufig} ? ' · vorläufig' : '')">Daniel Mustermann · vorläufig</p>
+
+        <div class="pruefstand" th:classappend="${sicher} ? 'gut' : 'pruefen'">
+            <strong th:if="${sicher}">Alles geprüft: Summen und Zeilen passen zusammen.</strong>
+            <strong th:unless="${sicher}" th:text="|Bitte prüfen: ${anzahlUnsicher} Zeile(n) sind markiert.|">Bitte prüfen</strong>
+            <span th:text="|Stunden: ${summe}| + (${sollSumme} != null ? | (laut Plan ${sollSumme})| : '')">Stunden</span>
+            <span th:text="|Dienste: ${dienste}| + (${sollDienste} != null ? | (laut Plan ${sollDienste})| : '')">Dienste</span>
+        </div>
+        <ul th:if="${!#lists.isEmpty(hinweise)}" class="warnungen">
+            <li th:each="h : ${hinweise}" th:text="${h}">Hinweis</li>
+        </ul>
+
+        <div class="aktionen">
+            <a class="knopf" th:href="@{/dienstplan/{id}/ics(id=${dokumentId})}">Kalender (.ics)</a>
+            <a class="knopf zweitrangig" th:href="@{/dienstplan/{id}/csv(id=${dokumentId})}">CSV</a>
+            <form th:action="@{/dienstplan/{id}/auswerten(id=${dokumentId})}" method="post">
+                <button type="submit" class="zweitrangig">Neu auswerten</button>
+            </form>
+        </div>
+        <p th:unless="${sicher}" class="leise">Export ist trotzdem möglich – markierte Werte vorher am besten mit dem Foto vergleichen.</p>
+
+        <form th:action="@{/dienstplan/{id}(id=${dokumentId})}" method="post" id="pruefung">
+            <div class="dienstzeilen">
+                <section th:each="z : ${zeilen}" class="dienstzeile" th:classappend="${z.unsicher} ? 'unsicher' : ''"
+                         th:attr="data-datum=${z.datum}">
+                    <header>
+                        <strong th:text="${z.tag}" th:classappend="${z.unsicherDatum} ? 'markiert' : ''">Fr 04.12.</strong>
+                        <span class="leise" th:text="${z.auftrag}">NORD Leitstelle · NSL</span>
+                        <span th:if="${z.korrigiert}" class="status">von Hand</span>
+                    </header>
+                    <img th:if="${z.hatBild}" loading="lazy" alt="Ausschnitt aus dem Foto"
+                         th:src="@{/dienstplan/{id}/zeile/{d}.jpg(id=${dokumentId},d=${z.datum})}">
+                    <div class="felder-raster">
+                        <label class="breit">Dienst
+                            <input th:name="|dienst_${z.datum}|" th:value="${z.dienst}" th:classappend="${z.unsicherDienst} ? 'markiert' : ''">
+                        </label>
+                        <label>Beginn
+                            <input th:name="|beginn_${z.datum}|" th:value="${z.beginn}" inputmode="numeric" placeholder="–"
+                                   class="beginn" th:classappend="${z.unsicherZeit} ? 'markiert' : ''">
+                        </label>
+                        <label>Ende
+                            <input th:name="|ende_${z.datum}|" th:value="${z.ende}" inputmode="numeric" placeholder="–"
+                                   class="ende" th:classappend="${z.unsicherZeit} ? 'markiert' : ''">
+                        </label>
+                        <label>Std.
+                            <input th:name="|stunden_${z.datum}|" th:value="${z.stunden}" inputmode="numeric" placeholder="–"
+                                   class="stunden" th:classappend="${z.unsicherStunden} ? 'markiert' : ''">
+                        </label>
+                        <label>Pause
+                            <output class="pause" th:text="${z.pause} != '' ? ${z.pause} + ' Min.' : '–'">60 Min.</output>
+                        </label>
+                        <label class="breit">Bemerkung
+                            <input th:name="|bemerkung_${z.datum}|" th:value="${z.bemerkung}">
+                        </label>
+                    </div>
+                    <label th:if="${z.unsicher}" class="haken">
+                        <input type="checkbox" th:name="|ok_${z.datum}|"> Mit dem Foto verglichen – passt so
+                    </label>
+                </section>
+            </div>
+            <div class="speichern-leiste">
+                <span id="summe-live" class="leise"></span>
+                <button type="submit">Änderungen speichern</button>
+            </div>
+        </form>
+    </th:block>
+</main>
+<script th:src="@{/js/dienstplan.js}" defer></script>
+</body>
+</html>

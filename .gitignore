@@ -1,0 +1,9 @@
+# Echte Familiendokumente – niemals committen
+testdata/private/
+/data/
+.env
+*.key
+target/
+.idea/
+*.iml
+daten/

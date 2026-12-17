@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html lang="de" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragmente :: kopf('Bestätigen')}"></head>
+<body>
+<header th:replace="~{fragmente :: navigation}"></header>
+<main class="inhalt">
+    <h1>Zum Bestätigen</h1>
+    <div th:replace="~{fragmente :: meldungen}"></div>
+    <p class="leise" th:if="${anzahl > 0}" th:text="|${anzahl} Dokumente hat hausAkte selbst eingeordnet. Stimmt es, reicht ein Klick – sonst gleich umordnen. Aus beidem lernt es.|">
+        Hinweis</p>
+    <p th:if="${anzahl == 0}" class="leise">Nichts mehr zu bestätigen – alles abgesegnet.</p>
+
+    <section th:each="g : ${gruppen}" class="bestaetigen-gruppe">
+        <div class="gruppe-kopf">
+            <h2 th:text="|${g.artName} · ${g.personName} (${#lists.size(g.eintraege)})|">Bank · Haushalt (3)</h2>
+            <form th:action="@{/bestaetigen/gruppe}" method="post">
+                <input type="hidden" name="ids" th:each="e : ${g.eintraege}" th:value="${e.id}">
+                <button type="submit" th:text="${#lists.size(g.eintraege) == 1} ? 'Passt' : |Alle ${#lists.size(g.eintraege)} passen|">Alle passen</button>
+            </form>
+        </div>
+        <div th:each="e : ${g.eintraege}" class="frage">
+            <a th:href="@{/dokumente/{id}(id=${e.id})}" class="frage-bild">
+                <img th:if="${e.hatVorschau}" th:src="@{/dokumente/{id}/vorschau(id=${e.id})}" alt="Vorschau" loading="lazy">
+                <small th:text="${e.datum}">01.02.2026</small>
+            </a>
+            <div>
+                <p class="kurz" th:text="${e.kurz != null} ? ${e.kurz} : ${e.titel}">Kurzfassung</p>
+                <small class="leise" th:if="${e.pfad}" th:text="|Abgelegt unter ${e.pfad}|">Pfad</small>
+                <div class="vorschlaege">
+                    <form th:action="@{/bestaetigen/{id}(id=${e.id})}" method="post">
+                        <input type="hidden" name="art" th:value="${e.art}">
+                        <input type="hidden" name="person" th:value="${e.person}">
+                        <button type="submit" class="zweitrangig">Passt</button>
+                    </form>
+                </div>
+                <details>
+                    <summary>Anders einordnen …</summary>
+                    <form th:action="@{/bestaetigen/{id}(id=${e.id})}" method="post" class="anders">
+                        <select name="art" aria-label="Dokumentart">
+                            <option th:each="a : ${arten}" th:value="${a.schluessel}" th:text="${a.name}" th:selected="${a.schluessel == e.art}">Rechnung</option>
+                        </select>
+                        <select name="person" aria-label="Person">
+                            <option value="">– keine Person –</option>
+                            <option th:each="p : ${personen}" th:value="${p.id}" th:text="${p.name}" th:selected="${p.id.toString() == e.person}">Daniel</option>
+                        </select>
+                        <button type="submit" class="zweitrangig">Übernehmen</button>
+                    </form>
+                </details>
+            </div>
+        </div>
+    </section>
+</main>
+</body>
+</html>

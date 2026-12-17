@@ -1,0 +1,28 @@
+<!DOCTYPE html>
+<html lang="de" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragmente :: kopf('Dokumente')}"></head>
+<!-- solange etwas verarbeitet wird, aktualisiert sich die Liste von selbst -->
+<body>
+<header th:replace="~{fragmente :: navigation}"></header>
+<main class="inhalt">
+    <h1>Dokumente</h1>
+    <p th:if="${inArbeit}" class="leise" id="aktualisierung" data-sekunden="15">
+        Wird im Hintergrund verarbeitet – die Liste aktualisiert sich alle 15 Sekunden.
+    </p>
+    <p th:if="${#lists.isEmpty(dokumente)}" class="leise">
+        Noch keine Dokumente. <a th:href="@{/hochladen}">Jetzt hochladen</a>.
+    </p>
+    <ul class="liste">
+        <li th:each="d : ${dokumente}">
+            <a th:href="@{/dokumente/{id}(id=${d.id})}" class="mit-vorschau">
+                <img th:if="${d.hatVorschau}" th:src="@{/dokumente/{id}/vorschau(id=${d.id})}" alt="" loading="lazy">
+                <strong th:text="${d.titel}">Titel</strong>
+                <span class="status" th:text="${d.status}">wartet</span>
+                <small th:text="|${d.erfasst} · ${d.personen}|">15.12.2026 08:00 · Daniel</small>
+            </a>
+        </li>
+    </ul>
+</main>
+<script th:src="@{/js/aktualisieren.js}" defer></script>
+</body>
+</html>

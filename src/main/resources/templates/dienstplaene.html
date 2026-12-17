@@ -1,0 +1,23 @@
+<!DOCTYPE html>
+<html lang="de" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragmente :: kopf('Dienstpläne')}"></head>
+<body>
+<header th:replace="~{fragmente :: navigation}"></header>
+<main class="inhalt">
+    <h1>Dienstpläne</h1>
+    <p th:if="${#lists.isEmpty(plaene)}" class="leise">
+        Noch keine Dienstpläne. Ein hochgeladener Plan („Dienstplanauskunft“) wird nach der Texterkennung automatisch ausgewertet.
+    </p>
+    <ul class="liste">
+        <li th:each="p : ${plaene}">
+            <a th:href="@{/dienstplan/{id}(id=${p.id})}">
+                <strong th:text="${p.monat}">Dezember 2026</strong>
+                <span class="status" th:classappend="${p.sicher} ? 'gut' : 'pruefen'"
+                      th:text="${p.sicher} ? 'geprüft' : 'bitte prüfen'">geprüft</span>
+                <small th:text="${p.person}">Daniel Mustermann</small>
+            </a>
+        </li>
+    </ul>
+</main>
+</body>
+</html>

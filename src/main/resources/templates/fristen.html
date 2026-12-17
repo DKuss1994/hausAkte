@@ -1,0 +1,34 @@
+<!DOCTYPE html>
+<html lang="de" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragmente :: kopf('Fristen')}"></head>
+<body>
+<header th:replace="~{fragmente :: navigation}"></header>
+<main class="inhalt">
+    <h1>Fristen &amp; Termine</h1>
+    <p th:if="${#lists.isEmpty(offen)}" class="leise">Keine offenen Fristen.</p>
+    <ul class="liste fristen">
+        <li th:each="f : ${offen}" th:classappend="${f.stufe}">
+            <div>
+                <strong th:text="${f.datum}">Fr 08.01.2027</strong>
+                <span class="status" th:text="${f.art}">Zahlung</span>
+                <span th:if="${f.unsicher}" class="status pruefen">Datum bitte prüfen</span>
+            </div>
+            <a th:href="@{/dokumente/{id}(id=${f.dokumentId})}" th:text="${f.titel}">Dokument</a>
+            <small class="leise" th:text="${f.beschreibung}">zahlbar bis …</small>
+            <form th:action="@{/fristen/{id}/erledigt(id=${f.id})}" method="post"><button class="zweitrangig">Erledigt</button></form>
+        </li>
+    </ul>
+    <div class="aktionen"><a class="knopf zweitrangig" th:href="@{/fristen.ics}">Alle offenen Fristen als Kalender (.ics)</a></div>
+    <details th:unless="${#lists.isEmpty(erledigt)}">
+        <summary th:text="|Erledigt (${#lists.size(erledigt)})|">Erledigt</summary>
+        <ul class="liste">
+            <li th:each="f : ${erledigt}">
+                <span th:text="|${f.datum} · ${f.art} · ${f.titel}|">erledigt</span>
+                <form th:action="@{/fristen/{id}/erledigt(id=${f.id})}" method="post"><input type="hidden" name="erledigt" value="false">
+                    <button class="link">wieder öffnen</button></form>
+            </li>
+        </ul>
+    </details>
+</main>
+</body>
+</html>

@@ -1,0 +1,30 @@
+<!DOCTYPE html>
+<html lang="de" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragmente :: kopf('Start')}"></head>
+<body>
+<header th:replace="~{fragmente :: navigation}"></header>
+<main class="inhalt">
+    <h1 th:text="|Hallo ${benutzername}|">Hallo</h1>
+    <div class="sicherung" th:classappend="${#strings.toLowerCase(sicherung.stufe)}">
+        <strong th:text="${sicherung.text}">Letzte Sicherung</strong>
+        <span th:if="${sicherung.hinweis}" th:text="${sicherung.hinweis}">Hinweis</span>
+    </div>
+    <section th:unless="${#lists.isEmpty(fristen)}" class="naechste-fristen">
+        <h2>Nächste Fristen</h2>
+        <ul class="liste fristen">
+            <li th:each="f : ${fristen}" th:classappend="${f.ueberfaellig()} ? 'ueberfaellig' : (${f.bald()} ? 'bald' : '')">
+                <a th:href="@{/dokumente/{id}(id=${f.dokumentId()})}">
+                    <strong th:text="|${#temporals.format(f.datum(), 'dd.MM.yyyy')} · ${f.art()}|">08.01.2027 · Zahlung</strong>
+                    <small th:text="${f.titel()}">Rechnung</small>
+                </a>
+            </li>
+        </ul>
+        <p><a th:href="@{/fristen}">Alle Fristen →</a></p>
+    </section>
+    <div class="kacheln">
+        <a class="kachel" th:href="@{/hochladen}"><strong>Hochladen</strong><span>Fotos, PDFs oder ZIP</span></a>
+        <a class="kachel" th:href="@{/dokumente}"><strong>Dokumente</strong><span>Alles, was abgelegt ist</span></a>
+    </div>
+</main>
+</body>
+</html>

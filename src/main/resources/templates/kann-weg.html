@@ -1,0 +1,27 @@
+<!DOCTYPE html>
+<html lang="de" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragmente :: kopf('Kann weg')}"></head>
+<body>
+<header th:replace="~{fragmente :: navigation}"></header>
+<main class="inhalt">
+    <p><a th:href="@{/ordner}">← Ablage</a></p>
+    <h1>Kann weg</h1>
+    <div th:replace="~{fragmente :: meldungen}"></div>
+    <p class="leise">Werbung und anderes, das nicht aufbewahrt werden muss. Das Papier kann ins Altpapier.</p>
+    <p th:if="${#lists.isEmpty(dokumente)}" class="leise">Nichts da.</p>
+    <ul class="liste">
+        <li th:each="d : ${dokumente}">
+            <a th:href="@{/dokumente/{id}(id=${d.id})}" class="mit-vorschau">
+                <img th:if="${d.hatVorschau}" th:src="@{/dokumente/{id}/vorschau(id=${d.id})}" alt="" loading="lazy">
+                <strong th:text="${d.titel}">Titel</strong>
+                <small th:text="${d.erfasst}">15.12.2026</small>
+            </a>
+        </li>
+    </ul>
+    <form th:unless="${#lists.isEmpty(dokumente)}" th:action="@{/kann-weg/loeschen}" method="post"
+          onsubmit="return confirm('Alle diese Dokumente endgültig löschen?')">
+        <button type="submit" class="zweitrangig">Alle löschen</button>
+    </form>
+</main>
+</body>
+</html>

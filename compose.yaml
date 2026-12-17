@@ -1,0 +1,86 @@
+name: hausakte
+
+services:
+  db:
+    image: postgres:17-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: hausakte
+      POSTGRES_USER: hausakte
+      POSTGRES_PASSWORD: ${HAUSAKTE_DB_PASSWORT:?bitte in .env setzen}
+    volumes:
+      - db-daten:/var/lib/postgresql/data
+    command: ["postgres", "-c", "shared_buffers=128MB", "-c", "max_connections=30"]
+    mem_limit: 512m
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U hausakte"]
+      interval: 10s
+      retries: 10
+
+  app:
+    build: .
+    restart: unless-stopped
+    # gleiche Benutzer-ID wie der Besitzer von ./daten, damit die App dort schreiben darf
+    user: "${HAUSAKTE_UID:-1000}:${HAUSAKTE_GID:-1000}"
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      HAUSAKTE_DB_URL: jdbc:postgresql://db:5432/hausakte
+      HAUSAKTE_DB_PASSWORT: ${HAUSAKTE_DB_PASSWORT}
+      HAUSAKTE_ADMIN_LOGIN: ${HAUSAKTE_ADMIN_LOGIN:-daniel}
+      HAUSAKTE_ADMIN_PASSWORT: ${HAUSAKTE_ADMIN_PASSWORT:?bitte in .env setzen}
+      HAUSAKTE_ADMIN_NAME: ${HAUSAKTE_ADMIN_NAME:-}
+      HAUSAKTE_PERSONEN: ${HAUSAKTE_PERSONEN:-}
+      HAUSAKTE_LLM_URL: http://host.docker.internal:11435
+      HAUSAKTE_LLM_MODELL: ${HAUSAKTE_LLM_MODELL:-qwen2.5:7b-instruct}
+      TZ: Europe/Berlin
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    volumes:
+      - ${HAUSAKTE_DATEN:-./daten}:/data
+    mem_limit: 1g
+    # kein "ports": die App ist nur über Caddy erreichbar
+
+  caddy:
+    image: caddy:2-alpine
+    restart: unless-stopped
+    depends_on: [app]
+    environment:
+      HAUSAKTE_HOST: ${HAUSAKTE_HOST:-hausakte.fritz.box}
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - ./deploy/Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy-daten:/data
+    mem_limit: 128m
+
+  # Windows-Freigabe \\<rechner>\scans für „Scan in Netzwerkordner“ am Drucker → daten/inbox (nur im Heimnetz)
+  scanfreigabe:
+    build: deploy/scanfreigabe
+    restart: unless-stopped
+    environment:
+      SCAN_BENUTZER: scanner
+      SCAN_PASSWORT: ${HAUSAKTE_SCAN_PASSWORT:?bitte in .env setzen}
+      SCAN_UID: ${HAUSAKTE_UID:-1000}
+      SCAN_GID: ${HAUSAKTE_GID:-1000}
+      SCAN_MIN_PROTOKOLL: ${HAUSAKTE_SCAN_MIN_PROTOKOLL:-SMB2}
+      SCAN_LOGLEVEL: ${HAUSAKTE_SCAN_LOGLEVEL:-1}
+    ports:
+      - "445:445"
+    volumes:
+      - ${HAUSAKTE_DATEN:-./daten}/inbox:/scans
+    mem_limit: 128m
+
+  # Brücke zu Ollama auf dem Host (lauscht dort nur auf 127.0.0.1): nur im Docker-Netz erreichbar, nicht im WLAN (ADR-0003)
+  ollama-bruecke:
+    image: alpine/socat:latest
+    restart: unless-stopped
+    network_mode: host
+    command: ["TCP-LISTEN:11435,bind=172.17.0.1,fork,reuseaddr", "TCP:127.0.0.1:11434"]
+    mem_limit: 32m
+
+volumes:
+  db-daten:
+  caddy-daten:

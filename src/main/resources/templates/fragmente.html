@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html lang="de" xmlns:th="http://www.thymeleaf.org">
+<head th:fragment="kopf(titel)">
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#2f5d50">
+    <meta name="_csrf" th:if="${_csrf}" th:content="${_csrf.token}">
+    <meta name="_csrf_header" th:if="${_csrf}" th:content="${_csrf.headerName}">
+    <title th:text="${titel} + ' – hausAkte'">hausAkte</title>
+    <link rel="stylesheet" th:href="@{/css/app.css}">
+    <link rel="manifest" th:href="@{/manifest.webmanifest}">
+    <link rel="icon" type="image/png" sizes="192x192" th:href="@{/icons/icon-192.png}">
+    <link rel="apple-touch-icon" th:href="@{/icons/icon-192.png}">
+    <script th:src="@{/js/pwa.js}" defer></script>
+</head>
+<body>
+<header th:fragment="navigation" class="kopf">
+    <a class="marke" th:href="@{/}">hausAkte</a>
+    <form th:action="@{/suche}" method="get" class="kopfsuche" role="search">
+        <input type="search" name="q" placeholder="Suchen …" aria-label="Dokumente durchsuchen">
+    </form>
+    <nav>
+        <a th:href="@{/aufnehmen}">Fotografieren</a>
+        <a th:href="@{/hochladen}">Hochladen</a>
+        <a th:href="@{/ordner}">Ordner</a>
+        <a th:href="@{/uebersicht}">Übersicht</a>
+        <a th:href="@{/klaerungen}">Klärungen<span th:if="${offeneKlaerungen > 0}" class="zaehler" th:text="${offeneKlaerungen}">2</span></a>
+        <a th:href="@{/bestaetigen}">Bestätigen<span th:if="${zuBestaetigen > 0}" class="zaehler leise-zaehler" th:text="${zuBestaetigen}">5</span></a>
+        <a th:href="@{/dokumente}">Neueste</a>
+        <a th:href="@{/fristen}">Fristen</a>
+        <a th:href="@{/steuer}">Steuer</a>
+        <a th:href="@{/aufbewahrung}">Aufbewahrung</a>
+        <a th:href="@{/dubletten}">Dubletten</a>
+        <a th:href="@{/dienstplaene}">Dienstpläne</a>
+        <a th:href="@{/gehalt}">Gehalt</a>
+        <a th:href="@{/personen}">Personen</a>
+        <a th:href="@{/dokumentarten}">Arten</a>
+        <a th:if="${istAdmin}" th:href="@{/benutzer}">Benutzer</a>
+        <form th:action="@{/logout}" method="post"><button class="link">Abmelden</button></form>
+    </nav>
+</header>
+<div th:fragment="meldungen">
+    <p th:if="${meldung}" class="meldung erfolg" role="status" th:text="${meldung}"></p>
+    <p th:if="${fehler}" class="meldung fehler" role="alert" th:text="${fehler}"></p>
+</div>
+</body>
+</html>

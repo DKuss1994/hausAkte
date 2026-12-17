@@ -1,0 +1,38 @@
+<!DOCTYPE html>
+<html lang="de" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragmente :: kopf('Fotografieren')}"></head>
+<body>
+<header th:replace="~{fragmente :: navigation}"></header>
+<main class="inhalt aufnahme">
+    <h1>Fotografieren</h1>
+    <p class="leise">Seite für Seite fotografieren – alle Fotos werden zusammen <strong>ein</strong> Dokument.
+        Tipp: Blatt auf einen dunklen Untergrund legen, gerade von oben, ohne Schatten.</p>
+
+    <p th:if="${ergebnis}" class="meldung" th:classappend="${ergebnis.art == 'ABGELEHNT'} ? 'fehler'" role="status">
+        <span th:text="${ergebnis.meldung}">Gespeichert</span>
+        <a th:if="${ergebnis.dokumentId}" th:href="@{/dokumente/{id}(id=${ergebnis.dokumentId})}">Ansehen</a>
+    </p>
+
+    <form id="aufnahme" th:action="@{/aufnehmen}" method="post" enctype="multipart/form-data">
+        <label class="kamera-knopf">
+            <input id="kamera" name="seiten" type="file" accept="image/*" capture="environment" multiple>
+            <span id="kamera-text">📷 Seite fotografieren</span>
+        </label>
+
+        <ol id="seiten" class="seiten" aria-live="polite"></ol>
+
+        <label>Gehört zu
+            <select name="person" id="person">
+                <option value="">automatisch erkennen</option>
+                <option th:each="p : ${personen}" th:value="${p.id}" th:text="${p.name}">Person</option>
+            </select>
+        </label>
+        <button type="submit" id="speichern">Speichern</button>
+        <progress id="fortschritt" max="100" value="0" hidden></progress>
+        <p id="meldung" class="meldung" role="status" hidden></p>
+    </form>
+    <p class="leise">Mehrere einzelne Dokumente auf einmal? Dafür ist <a th:href="@{/hochladen}">Hochladen</a> gedacht.</p>
+</main>
+<script th:src="@{/js/aufnehmen.js}" defer></script>
+</body>
+</html>
