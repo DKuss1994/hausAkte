@@ -178,7 +178,7 @@ public final class Berechnung {
     }
 
     /** § 33 Abs. 3 EStG, stufenweise berechnet. */
-    static long zumutbareBelastung(long gesamtbetragCent, int kinder, boolean splitting) {
+    public static long zumutbareBelastung(long gesamtbetragCent, int kinder, boolean splitting) {
         double[] satz = kinder >= 3 ? new double[]{1, 1, 2} : kinder >= 1 ? new double[]{2, 3, 4}
                 : splitting ? new double[]{4, 5, 6} : new double[]{5, 6, 7};
         long g = Math.max(0, gesamtbetragCent);

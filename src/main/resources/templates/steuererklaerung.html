@@ -83,7 +83,8 @@
             <h2 th:text="${p.person().name()}">Name</h2>
             <p th:unless="${p.lohnsteuerbescheinigungDa()}" class="meldung fehler"
                th:text="|Keine Lohnsteuerbescheinigung ${jahr} im Archiv – kommt meist im Januar/Februar. Bis dahin Werte von Hand eintragen oder leer lassen.|">Fehlt</p>
-            <p th:if="${p.dienstplanHinweis()}" class="leise" th:text="${p.dienstplanHinweis()}">Hinweis</p>
+            <p th:if="${p.dienstplanHinweis()}" class="meldung" th:text="${p.dienstplanHinweis()}">Hinweis</p>
+            <p th:if="${p.gehaltHinweis()}" class="leise" th:text="${p.gehaltHinweis()}">Gehalt</p>
             <div class="steuer-felder">
                 <label th:each="f : ${p.felder()}">
                     <span th:text="${f.bezeichnung()}">Feld</span>
@@ -100,6 +101,7 @@
 
         <section>
             <h2>Haushalt und Kinder</h2>
+            <p th:if="${u.krankheitHinweis()}" class="leise" th:text="${u.krankheitHinweis()}">Krankheitskosten</p>
             <div class="steuer-felder">
                 <label th:each="f : ${u.haushalt()}">
                     <span th:text="${f.bezeichnung()}">Feld</span>

@@ -42,7 +42,7 @@ public class SteuerAusfuellhilfe {
     }
 
     public record Partnerangaben(PersonAnsicht person, List<Feldwert> felder, boolean lohnsteuerbescheinigungDa,
-                                 String dienstplanHinweis) {
+                                 String dienstplanHinweis, String gehaltHinweis) {
         Feldwert feld(String schluessel) {
             return felder.stream().filter(f -> f.schluessel().endsWith("." + schluessel)).findFirst().orElseThrow();
         }
@@ -53,7 +53,7 @@ public class SteuerAusfuellhilfe {
     }
 
     public record Uebersicht(int jahr, List<PersonAnsicht> kandidaten, List<Partnerangaben> partner, List<Feldwert> haushalt,
-                             Berechnung.Vergleich vergleich, List<PostenAnsicht> posten, Vorjahr vorjahr) {
+                             Berechnung.Vergleich vergleich, List<PostenAnsicht> posten, Vorjahr vorjahr, String krankheitHinweis) {
         public long offen() {
             return posten.stream().filter(p -> p.posten().status().equals(SteuerbelegeSammeln.Posten.VORSCHLAG)).count();
         }
@@ -147,6 +147,11 @@ public class SteuerAusfuellhilfe {
 
         /** Ausdrucke abgegebener Steuererklärungen (Kandidaten; das Jahr wird beim Lesen geprüft). */
         List<Text> erklaerungen();
+
+        /** Brutto je Monat (1–12) aus den Gehaltsabrechnungen des Jahres; null = Abrechnung da, Brutto nicht lesbar. */
+        default Map<PersonId, Map<Integer, Long>> gehaltBrutto(int jahr) {
+            return Map.of();
+        }
     }
 
     /** Port: von Hand eingetragene Werte je Jahr (Schlüssel → Cent bzw. Zahl als Text; „partner1/2“ → Personen-ID oder „keine“). */
@@ -259,6 +264,7 @@ public class SteuerAusfuellhilfe {
             }
         }
         var tage = belege.arbeitstage(jahr);
+        var gehalt = belege.gehaltBrutto(jahr);
         var gesammelt = doppelteMarkieren(postenquelle.posten(jahr));
         var gezaehlt = gesammelt.stream().filter(PostenAnsicht::zaehlt).map(PostenAnsicht::posten).toList();
         var journal = gewinne.apply(jahr);
@@ -322,8 +328,10 @@ public class SteuerAusfuellhilfe {
             if (a != null && a.tage() > 0) {
                 vorschlag.put("fahrtTage", (long) a.tage());
                 quelle.put("fahrtTage", "Dienstplan");
-                if (a.monate().size() < 12) {
-                    dienstplanHinweis = "Dienstpläne nur für " + a.monate().size() + " von 12 Monaten – Arbeitstage bitte ergänzen.";
+                var fehlend = fehlendeMonate(a.monate(), jahr);
+                if (!fehlend.isEmpty()) {
+                    dienstplanHinweis = "Dienstpläne fehlen für " + String.join(", ", fehlend) + " – bis dahin zählen nur "
+                            + a.tage() + " Arbeitstage. Fehlende Pläne einscannen oder die Tage von Hand eintragen.";
                 }
             }
             var felder = new ArrayList<Feldwert>();
@@ -333,7 +341,8 @@ public class SteuerAusfuellhilfe {
                         vorschlag.get(e.getKey()), quelle.get(e.getKey()), "Lohnsteuerbescheinigung".equals(quelle.get(e.getKey())) ? beleg : null,
                         zahlAusSpeicher(hand.get(schluessel))));
             }
-            liste.add(new Partnerangaben(p, felder, bescheinigungen.containsKey(p.id()), dienstplanHinweis));
+            liste.add(new Partnerangaben(p, felder, bescheinigungen.containsKey(p.id()), dienstplanHinweis,
+                    gehaltHinweis(gehalt.get(p.id()), vorschlag.get("brutto"), jahr)));
         }
 
         long kinderVorschlag = menschen.stream().filter(m -> partner.stream().noneMatch(p -> p.id().equals(m.id()))).count();
@@ -378,7 +387,65 @@ public class SteuerAusfuellhilfe {
         var angaben = new Angaben(jahr, personenAngaben, (int) (long) h.get("kinder"), (int) (long) h.get("kindergeldMonate"),
                 h.get("kinderbetreuung"), h.get("haushaltsnah"), h.get("handwerker"), h.get("krankheit"), h.get("spenden"), h.get("parteispenden"));
         Vorjahr vj = vorjahrText.map(x -> new Vorjahr(x.getKey(), x.getValue(), checkliste(x.getValue(), jahr, gezaehlt))).orElse(null);
-        return new Uebersicht(jahr, menschen, liste, haushalt, new Berechnung(regeln).vergleiche(angaben), gesammelt, vj);
+        var vergleich = new Berechnung(regeln).vergleiche(angaben);
+        return new Uebersicht(jahr, menschen, liste, haushalt, vergleich, gesammelt, vj, krankheitHinweis(vergleich, angaben));
+    }
+
+    private static final String[] MONATE = {"Januar", "Februar", "März", "April", "Mai", "Juni", "Juli", "August", "September",
+            "Oktober", "November", "Dezember"};
+
+    /** Monate des Jahres ohne Beleg – im laufenden Jahr nur bis zum Vormonat (der aktuelle kann noch kommen). */
+    static List<String> fehlendeMonate(java.util.Collection<Integer> vorhanden, int jahr) {
+        var heute = java.time.LocalDate.now();
+        int bis = jahr < heute.getYear() ? 12 : jahr == heute.getYear() ? heute.getMonthValue() - 1 : 0;
+        var fehlt = new ArrayList<String>();
+        for (int m = 1; m <= bis; m++) if (!vorhanden.contains(m)) fehlt.add(MONATE[m - 1]);
+        return fehlt;
+    }
+
+    /** Gehaltsabrechnungen des Jahres gegen die Lohnsteuerbescheinigung: fehlende Monate, unlesbare Abrechnungen, Abweichung. */
+    static String gehaltHinweis(Map<Integer, Long> monate, Long lohnsteuerbescheinigung, int jahr) {
+        if (monate == null || monate.isEmpty()) return null;
+        var f = java.text.NumberFormat.getNumberInstance(java.util.Locale.GERMANY);
+        f.setMinimumFractionDigits(2);
+        f.setMaximumFractionDigits(2);
+        long summe = monate.values().stream().filter(java.util.Objects::nonNull).mapToLong(Long::longValue).sum();
+        long unlesbar = monate.values().stream().filter(java.util.Objects::isNull).count();
+        var sb = new StringBuilder("Gehaltsabrechnungen " + jahr + ": " + monate.size() + " Monate im Archiv");
+        var fehlend = fehlendeMonate(monate.keySet(), jahr);
+        if (!fehlend.isEmpty()) sb.append(", es fehlen ").append(String.join(", ", fehlend));
+        if (unlesbar > 0) sb.append(", ").append(unlesbar).append(" ohne lesbares Brutto (unter „Gehalt“ nachtragen)");
+        sb.append(". Summe Brutto ").append(f.format(summe / 100.0)).append(" €");
+        if (lohnsteuerbescheinigung != null && lohnsteuerbescheinigung > 0) {
+            long diff = lohnsteuerbescheinigung - summe;
+            sb.append("; Lohnsteuerbescheinigung ").append(f.format(lohnsteuerbescheinigung / 100.0)).append(" €");
+            if (Math.abs(diff) > Math.max(100_00, lohnsteuerbescheinigung / 100)) {
+                sb.append(" – Abweichung ").append(f.format(diff / 100.0)).append(" € (fehlende oder falsch gelesene Abrechnungen? "
+                        + "Steuerfreie Zuschläge stehen nicht in der Bescheinigung)");
+            } else {
+                sb.append(" – passt");
+            }
+        }
+        return sb.append('.').toString();
+    }
+
+    /** Lohnt sich das Sammeln von Krankheitskosten? Vergleich mit der zumutbaren Belastung (§ 33 Abs. 3). */
+    static String krankheitHinweis(Berechnung.Vergleich v, Angaben a) {
+        var e = v.zusammen();
+        long einkuenfte = e.schritte().stream().filter(s -> s.text().endsWith("Summe der Einkünfte")).mapToLong(Berechnung.Schritt::cent)
+                .findFirst().orElse(0);
+        if (einkuenfte <= 0) return null;
+        long zumutbar = Berechnung.zumutbareBelastung(einkuenfte, a.kinder(), a.partner().size() == 2);
+        var f = java.text.NumberFormat.getNumberInstance(java.util.Locale.GERMANY);
+        f.setMaximumFractionDigits(0);
+        String grenze = f.format(zumutbar / 100.0);
+        if (a.krankheitskosten() > zumutbar) {
+            return "Krankheitskosten " + f.format(a.krankheitskosten() / 100.0) + " € liegen über der zumutbaren Belastung von " + grenze
+                    + " € – " + f.format((a.krankheitskosten() - zumutbar) / 100.0) + " € wirken sich aus. Weiter sammeln lohnt sich.";
+        }
+        return "Krankheitskosten wirken sich erst über der zumutbaren Belastung von etwa " + grenze + " € aus (bisher "
+                + f.format(a.krankheitskosten() / 100.0) + " €). Lohnt sich nur bei größeren Ausgaben wie Zahnersatz, Brille oder Reha – "
+                + "kleine Rechnungen muss niemand sammeln.";
     }
 
     private static void vorlage(Map<String, Long> vorschlag, Map<String, String> quelle, String feld, Long wert, String q) {

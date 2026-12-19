@@ -223,6 +223,27 @@ class SteuerKonfiguration {
         }
 
         @Override
+        public Map<PersonId, Map<Integer, Long>> gehaltBrutto(int jahr) {
+            var ergebnis = new java.util.HashMap<PersonId, Map<Integer, Long>>();
+            jdbc.sql("""
+                            select dp.person_id, extract(month from g.monat)::int as m,
+                                   max((coalesce(g.korrektur->'brutto', g.daten->'brutto')->>'cent')::bigint) as cent
+                              from gehaltsabrechnung g
+                              join dokument_person dp on dp.dokument_id = g.dokument_id
+                              join person p on p.id = dp.person_id and p.art = 'MENSCH'
+                             where extract(year from g.monat) = :j
+                             group by 1, 2""")
+                    .param("j", jahr)
+                    .query((rs, i) -> {
+                        long c = rs.getLong("cent");
+                        ergebnis.computeIfAbsent(new PersonId(rs.getObject(1, UUID.class)), k -> new java.util.TreeMap<>())
+                                .put(rs.getInt("m"), rs.wasNull() ? null : c);
+                        return null;
+                    }).list();
+            return ergebnis;
+        }
+
+        @Override
         public List<Text> erklaerungen() {
             return jdbc.sql("select id, text from dokument where text like '%Hauptvordruck ESt 1%' order by erfasst_am desc limit 20")
                     .query((rs, i) -> new Text(rs.getObject(1, UUID.class), rs.getString(2))).list();
