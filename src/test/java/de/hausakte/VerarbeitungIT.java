@@ -59,7 +59,8 @@ class VerarbeitungIT extends IntegrationsTest {
     @Test
     void hochgeladenes_foto_wird_verarbeitet_und_ist_danach_durchsuchbar() throws Exception {
         var bild = Werkzeuge.textbild(Werkzeuge.ordner("eingang").resolve("plan.png"),
-                "Dienstplanauskunft für Mustermann, Daniel", "Gesamtzeit: 126,45");
+                // voller Name der Testperson: nur der Vorname wird unsicher, sobald andere Tests weitere Personen anlegen
+                "Dienstplanauskunft für Test, Daniel", "Gesamtzeit: 126,45");
         DokumentId id = hochladen("Plan.png", Files.readAllBytes(bild));
         warteAufJob(id);
 
