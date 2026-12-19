@@ -10,7 +10,7 @@ import java.util.List;
  * @param kindergeldMonate Monate mit Kindergeld, über alle Kinder zusammen
  */
 public record Angaben(int jahr, List<Person> partner, int kinder, int kindergeldMonate, long kinderbetreuung,
-                      long haushaltsnah, long handwerkerArbeitskosten, long krankheitskosten, long spenden) {
+                      long haushaltsnah, long handwerkerArbeitskosten, long krankheitskosten, long spenden, long parteispenden) {
 
     public Angaben {
         partner = List.copyOf(partner);

@@ -82,6 +82,43 @@ class SteuerIT extends IntegrationsTest {
     }
 
     @Test
+    void erklaerung_des_vorjahres_ist_vorlage_und_checkliste() throws Exception {
+        String name = jdbc.sql("select name from person where art = 'MENSCH' order by name limit 1").query(String.class).single();
+        String vorname = name.strip().split("\\s+")[0];
+        String text = de.hausakte.steuer.domain.VorjahresErklaerungLeserTest.AUSDRUCK
+                .replaceFirst("Seite 1 von 3", "2025 Seite 1 von 3").replace("Daniel", vorname);
+        jdbc.sql("""
+                        insert into dokument (id, titel, status, erfasst_am, erfasst_von, warnungen, kann_weg, stapel_pos, art, text)
+                        values (:id, 'steuer-it', 'FERTIG', now(), 'test', '{}', false, 0, 'finanzamt', :t)""")
+                .param("id", java.util.UUID.randomUUID()).param("t", text).update();
+
+        mvc.perform(get("/steuer/2026/erklaerung").with(user("daniel")))
+                .andExpect(content().string(containsString("Vorlage: Erklärung 2025")))
+                .andExpect(content().string(containsString("aus Erklärung 2025")))
+                .andExpect(content().string(containsString("Telefon (120 € in 2025) – auch 2026?")))
+                .andExpect(content().string(containsString("Parteispende 2025: 50 €")));
+    }
+
+    @Test
+    void bescheid_wird_gelesen_frist_eingetragen_und_angezeigt() throws Exception {
+        var id = java.util.UUID.randomUUID();
+        jdbc.sql("""
+                        insert into dokument (id, titel, status, erfasst_am, erfasst_von, warnungen, kann_weg, stapel_pos, art, text)
+                        values (:id, 'steuer-it', 'FERTIG', now(), 'test', '{}', false, 0, 'finanzamt', :t)""")
+                .param("id", id).param("t", de.hausakte.steuer.domain.BescheidLeserTest.BESCHEID).update();
+        sammeln.bearbeite(id);
+        sammeln.bearbeite(id); // erneut: keine doppelte Frist
+
+        org.assertj.core.api.Assertions.assertThat(jdbc.sql("select count(*) from frist where dokument_id = :id and manuell")
+                .param("id", id).query(Integer.class).single()).isEqualTo(1);
+        mvc.perform(get("/steuer/bescheide").with(user("daniel")))
+                .andExpect(content().string(containsString("Bescheid 2026")))
+                .andExpect(content().string(containsString("1.020,50 €")))
+                .andExpect(content().string(containsString("Abweichung")))
+                .andExpect(content().string(containsString("hausAkte-Schätzung")));
+    }
+
+    @Test
     void jahre_ohne_regeln_gibt_es_nicht() throws Exception {
         mvc.perform(get("/steuer/2025/erklaerung").with(user("daniel"))).andExpect(status().isNotFound());
     }

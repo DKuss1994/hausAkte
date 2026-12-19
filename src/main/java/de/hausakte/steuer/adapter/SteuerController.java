@@ -51,6 +51,13 @@ class SteuerController {
         return "redirect:/steuer/" + jahr + "/erklaerung";
     }
 
+    @GetMapping("/steuer/bescheide")
+    String bescheide(Model model) {
+        model.addAttribute("pruefungen", hilfe.bescheidpruefungen());
+        model.addAttribute("fmt", new Format());
+        return "steuerbescheide";
+    }
+
     @PostMapping("/steuer/{jahr}/posten/{id}")
     String posten(@PathVariable int jahr, @PathVariable java.util.UUID id, @RequestParam String aktion,
                   @RequestParam(required = false) String betrag, RedirectAttributes weiter) {
@@ -65,6 +72,14 @@ class SteuerController {
     /** Formatierung für die Seite. */
     static class Format {
         private static final Locale DE = Locale.GERMANY;
+
+        public String euro(Long cent) {
+            return cent == null ? "–" : euro((long) cent);
+        }
+
+        public String datum(java.time.LocalDate d) {
+            return d == null ? "–" : d.format(java.time.format.DateTimeFormatter.ofPattern("dd.MM.yyyy"));
+        }
 
         public String euro(long cent) {
             var f = NumberFormat.getNumberInstance(DE);

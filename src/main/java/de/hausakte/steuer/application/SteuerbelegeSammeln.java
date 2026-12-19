@@ -45,6 +45,10 @@ public class SteuerbelegeSammeln implements JobBearbeiter {
 
         /** Ersetzt die automatisch erzeugten Posten des Dokuments; bestätigte/verworfene bleiben. Merkt sich die geprüfte Art. */
         void ersetzen(UUID dokument, String art, List<Posten> neu);
+
+        /** Gelesenen Steuerbescheid speichern und die Einspruchsfrist eintragen. */
+        default void bescheid(UUID dokument, de.hausakte.steuer.domain.BescheidLeser.Bescheid bescheid) {
+        }
     }
 
     private final Ablage ablage;
@@ -64,6 +68,7 @@ public class SteuerbelegeSammeln implements JobBearbeiter {
     public void bearbeite(UUID dokument) {
         Beleg b = ablage.beleg(dokument).orElse(null);
         if (b == null) return;
+        de.hausakte.steuer.domain.BescheidLeser.lies(b.text()).ifPresent(x -> ablage.bescheid(b.id(), x));
         List<Kategorie> kategorien = Steuerposten.kategorien(b.art(), b.text());
         var posten = new ArrayList<Posten>();
         if (!kategorien.isEmpty()) {

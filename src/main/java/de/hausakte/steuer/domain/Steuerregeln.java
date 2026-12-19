@@ -45,6 +45,9 @@ public interface Steuerregeln {
 
     long handwerkerHoechst();
 
+    /** § 34g: höchstens so viel Ermäßigung je Person (bei Zusammenveranlagung doppelt). */
+    long parteispendenHoechst();
+
     static Optional<Steuerregeln> fuer(int jahr) {
         return Optional.ofNullable(ALLE.get(jahr));
     }

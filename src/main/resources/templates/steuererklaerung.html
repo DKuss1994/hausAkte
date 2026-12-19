@@ -4,7 +4,7 @@
 <body>
 <header th:replace="~{fragmente :: navigation}"></header>
 <main class="inhalt">
-    <p class="brotkrumen"><a th:href="@{/steuer(jahr=${jahr})}" th:text="|Steuer-Mappe ${jahr}|">Steuer-Mappe</a> ›</p>
+    <p class="brotkrumen"><a th:href="@{/steuer(jahr=${jahr})}" th:text="|Steuer-Mappe ${jahr}|">Steuer-Mappe</a> › <a th:href="@{/steuer/bescheide}">Bescheide prüfen</a></p>
     <h1 th:text="|Steuererklärung ${jahr} – Ausfüllhilfe|">Steuererklärung 2026</h1>
     <div th:replace="~{fragmente :: meldungen}"></div>
 
@@ -15,6 +15,15 @@
         </p>
         <p class="leise">Schätzung nach den Regeln in <code>docs/steuer/</code>. Nicht berücksichtigt: Kirchensteuer, Sonderfälle
             (Vermietung, Kapitalerträge, Ausland). Verbindlich ist nur der Steuerbescheid.</p>
+    </section>
+
+    <section th:if="${u.vorjahr() != null}" class="karte vorjahr">
+        <h2 th:text="|Vorlage: Erklärung ${u.vorjahr().erklaerung().jahr()}|">Vorlage</h2>
+        <p class="leise">Werte aus der <a th:href="@{/dokumente/{id}(id=${u.vorjahr().dokument()})}">abgegebenen Erklärung</a>
+            sind unten vorgeschlagen (grau, „aus Erklärung …“), wo es noch keine aktuellen Belege gibt. Bitte prüfen, was sich geändert hat.</p>
+        <ul class="checkliste">
+            <li th:each="c : ${u.vorjahr().checkliste()}" th:text="${c}">Punkt</li>
+        </ul>
     </section>
 
     <section id="belege">

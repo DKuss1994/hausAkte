@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+<html lang="de" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragmente :: kopf('Steuerbescheide')}"></head>
+<body>
+<header th:replace="~{fragmente :: navigation}"></header>
+<main class="inhalt">
+    <p class="brotkrumen"><a th:href="@{/steuer}">Steuer-Mappe</a> ›</p>
+    <h1>Steuerbescheide prüfen</h1>
+    <p class="leise">hausAkte liest eingescannte Einkommensteuerbescheide, vergleicht sie mit der eigenen Schätzung (ab 2026) und der
+        abgegebenen Erklärung und trägt die Einspruchsfrist unter „Fristen“ ein. Gelesen wird per Texterkennung – Beträge im Zweifel
+        am Bescheid prüfen.</p>
+    <p th:if="${#lists.isEmpty(pruefungen)}" class="leise">Noch kein Bescheid erkannt. Einfach scannen oder hochladen – er wird automatisch geprüft.</p>
+
+    <section th:each="p : ${pruefungen}" class="karte bescheid" th:classappend="${p.auffaellig()} ? 'auffaellig' : ''">
+        <h2>
+            <a th:href="@{/dokumente/{id}(id=${p.dokument()})}" th:text="|Bescheid ${p.bescheid().jahr()}|">Bescheid 2025</a>
+            <small class="leise" th:text="|vom ${fmt.datum(p.bescheid().datum())}|">vom …</small>
+        </h2>
+        <dl class="felder">
+            <dt>Festgesetzte Einkommensteuer</dt><dd th:text="${fmt.euro(p.bescheid().einkommensteuer())}">0 €</dd>
+            <dt>Solidaritätszuschlag</dt><dd th:text="${fmt.euro(p.bescheid().soli())}">0 €</dd>
+            <dt>Zu versteuerndes Einkommen</dt><dd th:text="${fmt.euro(p.bescheid().zvE())}">0 €</dd>
+            <dt th:text="${p.bescheid().erstattung() != null and p.bescheid().erstattung() < 0} ? 'Nachzahlung' : 'Erstattung'">Erstattung</dt>
+            <dd th:text="${p.bescheid().erstattung() == null ? '–' : fmt.euro(T(java.lang.Math).abs(p.bescheid().erstattung()))}">0 €</dd>
+            <th:block th:if="${p.geschaetzteSteuer() != null}">
+                <dt>hausAkte-Schätzung</dt>
+                <dd th:text="|${fmt.euro(p.geschaetzteSteuer())} Steuer – Abweichung ${fmt.euro(p.abweichungSteuer())}|">Schätzung</dd>
+            </th:block>
+            <dt>Einspruchsfrist</dt>
+            <dd th:text="${p.bescheid().einspruchsfrist().isPresent() ? fmt.datum(p.bescheid().einspruchsfrist().get()) + ' (steht unter Fristen)' : '–'}">Frist</dd>
+            <dt th:if="${p.bescheid().vorlaeufig()}">Vorläufig</dt><dd th:if="${p.bescheid().vorlaeufig()}">teilweise – üblich, kein Handlungsbedarf</dd>
+        </dl>
+
+        <h3 th:unless="${#lists.isEmpty(p.bescheid().hinweise())}">Erläuterungen des Finanzamts</h3>
+        <ul class="hinweise">
+            <li th:each="h : ${p.bescheid().hinweise()}" th:classappend="${h.art().name().toLowerCase()}">
+                <strong th:text="${h.art().name() == 'ABWEICHUNG' ? 'Abweichung' : (h.art().name() == 'KEINE_WIRKUNG' ? 'Ohne Wirkung' : 'Info')}">Info</strong>
+                <span th:text="${h.text()}">Text</span>
+                <em th:if="${h.erklaerung()}" th:text="${h.erklaerung()}">Erklärung</em>
+            </li>
+        </ul>
+
+        <th:block th:unless="${#lists.isEmpty(p.vergleich())}">
+            <h3>Laut <a th:href="@{/dokumente/{id}(id=${p.erklaerung()})}">abgegebener Erklärung</a></h3>
+            <ul><li th:each="v : ${p.vergleich()}" th:text="${v}">…</li></ul>
+        </th:block>
+    </section>
+</main>
+</body>
+</html>

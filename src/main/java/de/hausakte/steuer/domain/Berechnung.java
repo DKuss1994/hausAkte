@@ -153,8 +153,13 @@ public final class Berechnung {
         s.add(new Schritt(vor + "Einkommensteuer nach " + (anteil == 2 ? "Splittingtarif" : "Grundtarif"), est, false));
         long ermaessigung = Math.round((Math.min(a.haushaltsnah() * 0.2, r.haushaltsnahHoechst())
                 + Math.min(a.handwerkerArbeitskosten() * 0.2, r.handwerkerHoechst())) * haushaltsanteil);
-        ermaessigung = Math.min(ermaessigung, est);
+        // Parteispenden (§ 34g): 50 %, höchstens 1 650 € (zusammen 3 300 €) – vor § 35a
+        long partei = Math.min(Math.round(a.parteispenden() * haushaltsanteil * 0.5), r.parteispendenHoechst() * anteil);
+        partei = Math.min(partei, est);
+        if (partei > 0) s.add(new Schritt(vor + "− Parteispenden (§ 34g, 50 %)", -partei, false));
+        ermaessigung = Math.min(ermaessigung, est - partei);
         if (ermaessigung > 0) s.add(new Schritt(vor + "− Haushaltsnahe Dienstleistungen / Handwerker (§ 35a)", -ermaessigung, false));
+        ermaessigung += partei;
         long festzusetzen = est - ermaessigung;
         if (freibetragGuenstiger) {
             s.add(new Schritt(vor + "+ Kindergeld (wegen Kinderfreibetrag)", kindergeld, false));

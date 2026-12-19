@@ -43,4 +43,5 @@ public final class Steuerregeln2026 implements Steuerregeln {
     @Override public long soliFreigrenze() { return 20_350_00; }
     @Override public long haushaltsnahHoechst() { return 4_000_00; }
     @Override public long handwerkerHoechst() { return 1_200_00; }
+    @Override public long parteispendenHoechst() { return 1_650_00; }
 }

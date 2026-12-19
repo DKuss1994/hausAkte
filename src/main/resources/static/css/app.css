@@ -227,3 +227,12 @@ form.loeschen { margin-top: 2rem; }
 .buchen-zeile { display: flex; flex-wrap: wrap; gap: .4rem; align-items: center; padding: .5rem .75rem; margin-bottom: .5rem; }
 .buchen-zeile a { flex: 1 1 12rem; }
 .tabelle tr.storno td { color: var(--leise); font-style: italic; }
+.vorjahr { margin: 1rem 0; }
+.checkliste { margin: .25rem 0 0; padding-left: 1.2rem; display: grid; gap: .2rem; }
+.bescheid { margin-bottom: 1rem; }
+.bescheid.auffaellig { border-left: 4px solid #c08a1e; }
+.hinweise { list-style: none; padding: 0; display: grid; gap: .5rem; }
+.hinweise li { display: grid; gap: .15rem; padding: .4rem .6rem; border-radius: 6px; background: var(--grund); }
+.hinweise li.abweichung { border-left: 4px solid #c0392b; }
+.hinweise li.keine_wirkung { border-left: 4px solid #c08a1e; }
+.hinweise em { color: var(--leise); font-size: .85rem; }

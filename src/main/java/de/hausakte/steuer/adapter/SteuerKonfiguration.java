@@ -15,6 +15,7 @@ import de.hausakte.jobs.Prioritaet;
 import de.hausakte.jobs.Warteschlange;
 import de.hausakte.steuer.application.SteuerbelegeSammeln;
 import de.hausakte.steuer.domain.Steuerposten;
+import de.hausakte.steuer.domain.BescheidLeser;
 import java.net.URI;
 import java.time.LocalDate;
 import tools.jackson.core.type.TypeReference;
@@ -76,9 +77,11 @@ class SteuerKonfiguration {
     @Repository
     static class JdbcSteuerposten implements SteuerbelegeSammeln.Ablage, SteuerAusfuellhilfe.Postenquelle {
         private final JdbcClient jdbc;
+        private final JsonMapper json;
 
-        JdbcSteuerposten(JdbcClient jdbc) {
+        JdbcSteuerposten(JdbcClient jdbc, JsonMapper json) {
             this.jdbc = jdbc;
+            this.json = json;
         }
 
         @Override
@@ -115,6 +118,43 @@ class SteuerKonfiguration {
                     .param("id", p.id()).param("d", p.dokument()).param("j", p.jahr()).param("k", p.kategorie().name())
                     .param("c", p.cent()).param("p", p.person() == null ? null : p.person().wert()).param("b", p.beschreibung())
                     .param("q", p.quelle()).param("s", p.status()).update();
+        }
+
+        @Override
+        @Transactional
+        public void bescheid(UUID dokument, BescheidLeser.Bescheid b) {
+            jdbc.sql("""
+                            insert into steuer_bescheid (dokument_id, jahr, datum, einkommensteuer, soli, erstattung, zve, vorlaeufig, hinweise)
+                            values (:d, :j, :datum, :est, :soli, :e, :zve, :v, cast(:h as jsonb))
+                            on conflict (dokument_id) do update set jahr = excluded.jahr, datum = excluded.datum,
+                                einkommensteuer = excluded.einkommensteuer, soli = excluded.soli, erstattung = excluded.erstattung,
+                                zve = excluded.zve, vorlaeufig = excluded.vorlaeufig, hinweise = excluded.hinweise, gelesen_am = now()""")
+                    .param("d", dokument).param("j", b.jahr()).param("datum", b.datum()).param("est", b.einkommensteuer())
+                    .param("soli", b.soli()).param("e", b.erstattung()).param("zve", b.zvE()).param("v", b.vorlaeufig())
+                    .param("h", json.writeValueAsString(b.hinweise())).update();
+            // Einspruchsfrist als „manuelle“ Frist, damit die Fristen-Erkennung sie beim Neuauswerten nicht entfernt
+            b.einspruchsfrist().ifPresent(frist -> {
+                String text = "Einspruchsfrist Steuerbescheid " + b.jahr() + " (1 Monat ab Bekanntgabe, Feiertage nicht berücksichtigt)";
+                boolean da = jdbc.sql("select count(*) from frist where dokument_id = :d and beschreibung like 'Einspruchsfrist Steuerbescheid%'")
+                        .param("d", dokument).query(Integer.class).single() > 0;
+                if (!da) {
+                    jdbc.sql("insert into frist (id, dokument_id, datum, art, beschreibung, unsicher, erledigt, manuell) "
+                                    + "values (:id, :d, :datum, 'FRIST', :t, false, :erledigt, true)")
+                            .param("id", UUID.randomUUID()).param("d", dokument).param("datum", frist).param("t", text)
+                            .param("erledigt", frist.isBefore(LocalDate.now())).update();
+                }
+            });
+        }
+
+        @Override
+        public List<SteuerAusfuellhilfe.BescheidAnsicht> bescheide() {
+            return jdbc.sql("select * from steuer_bescheid order by jahr desc, datum desc")
+                    .query((rs, i) -> new SteuerAusfuellhilfe.BescheidAnsicht(rs.getObject("dokument_id", UUID.class),
+                            new BescheidLeser.Bescheid(rs.getInt("jahr"), rs.getObject("datum", LocalDate.class),
+                                    (Long) rs.getObject("einkommensteuer"), (Long) rs.getObject("soli"), (Long) rs.getObject("erstattung"),
+                                    (Long) rs.getObject("zve"), rs.getBoolean("vorlaeufig"),
+                                    json.readValue(rs.getString("hinweise"), new TypeReference<List<BescheidLeser.Hinweis>>() { }))))
+                    .list();
         }
 
         @Override
@@ -180,6 +220,12 @@ class SteuerKonfiguration {
                     .query((rs, i) -> Map.entry(new PersonId(rs.getObject(1, UUID.class)), new Arbeitstage(rs.getInt(2),
                             Arrays.stream((Integer[]) rs.getArray(3).getArray()).toList())))
                     .list().stream().collect(Collectors.toMap(Map.Entry::getKey, Map.Entry::getValue));
+        }
+
+        @Override
+        public List<Text> erklaerungen() {
+            return jdbc.sql("select id, text from dokument where text like '%Hauptvordruck ESt 1%' order by erfasst_am desc limit 20")
+                    .query((rs, i) -> new Text(rs.getObject(1, UUID.class), rs.getString(2))).list();
         }
 
         @Override

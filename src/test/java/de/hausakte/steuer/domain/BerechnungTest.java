@@ -50,7 +50,7 @@ class BerechnungTest {
     @Test
     void pauschbetrag_wenn_werbungskosten_kleiner() {
         var p = new Angaben.Person("A", 30_000_00, 0, 0, 0, 0, 0, 0, 0, 0, 0, 15, 200, 0, 0, 0); // 1 140 € Fahrten
-        var e = b.vergleiche(new Angaben(2026, List.of(p), 0, 0, 0, 0, 0, 0, 0)).zusammen();
+        var e = b.vergleiche(new Angaben(2026, List.of(p), 0, 0, 0, 0, 0, 0, 0, 0)).zusammen();
         assertThat(e.schritte()).anyMatch(s -> s.text().contains("Pauschbetrag") && s.cent() == -1_230_00);
         assertThat(e.schritte()).anyMatch(s -> s.text().contains("Summe der Einkünfte") && s.cent() == 28_770_00);
     }
@@ -58,28 +58,28 @@ class BerechnungTest {
     @Test
     void entfernungspauschale_ab_dem_ersten_kilometer() {
         var p = new Angaben.Person("A", 30_000_00, 0, 0, 0, 0, 0, 0, 0, 0, 0, 25, 200, 0, 0, 0); // 25 × 200 × 0,38 = 1 900 €
-        var e = b.vergleiche(new Angaben(2026, List.of(p), 0, 0, 0, 0, 0, 0, 0)).zusammen();
+        var e = b.vergleiche(new Angaben(2026, List.of(p), 0, 0, 0, 0, 0, 0, 0, 0)).zusammen();
         assertThat(e.schritte()).anyMatch(s -> s.text().contains("Summe der Einkünfte") && s.cent() == 28_100_00);
     }
 
     @Test
     void gewerkschaft_zusaetzlich_zum_pauschbetrag() {
         var p = new Angaben.Person("A", 30_000_00, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 200_00, 0);
-        var e = b.vergleiche(new Angaben(2026, List.of(p), 0, 0, 0, 0, 0, 0, 0)).zusammen();
+        var e = b.vergleiche(new Angaben(2026, List.of(p), 0, 0, 0, 0, 0, 0, 0, 0)).zusammen();
         assertThat(e.schritte()).anyMatch(s -> s.text().contains("Summe der Einkünfte") && s.cent() == 28_570_00);
     }
 
     @Test
     void kinderbetreuung_80_prozent_und_paragraf_35a() {
         var p = new Angaben.Person("A", 40_000_00, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0);
-        var e = b.vergleiche(new Angaben(2026, List.of(p), 1, 12, 3_000_00, 420_00, 180_00, 0, 0)).zusammen();
+        var e = b.vergleiche(new Angaben(2026, List.of(p), 1, 12, 3_000_00, 420_00, 180_00, 0, 0, 0)).zusammen();
         assertThat(e.schritte()).anyMatch(s -> s.text().contains("Kinderbetreuung") && s.cent() == -2_400_00);
         assertThat(e.schritte()).anyMatch(s -> s.text().contains("§ 35a") && s.cent() == -120_00);
     }
 
     @Test
     void zusammenveranlagung_ist_bei_ungleichem_einkommen_guenstiger() {
-        var a = new Angaben(2026, List.of(arbeitnehmer("A", 60_000_00, 9_000_00), arbeitnehmer("B", 10_000_00, 0)), 0, 0, 0, 0, 0, 0, 0);
+        var a = new Angaben(2026, List.of(arbeitnehmer("A", 60_000_00, 9_000_00), arbeitnehmer("B", 10_000_00, 0)), 0, 0, 0, 0, 0, 0, 0, 0);
         var v = b.vergleiche(a);
         assertThat(v.besser().veranlagung()).isEqualTo(Berechnung.Veranlagung.ZUSAMMEN);
         assertThat(v.vorteil()).isPositive();
@@ -88,9 +88,9 @@ class BerechnungTest {
 
     @Test
     void kindergeld_bleibt_bei_normalem_einkommen_guenstiger() {
-        var a = new Angaben(2026, List.of(arbeitnehmer("A", 40_000_00, 0), arbeitnehmer("B", 20_000_00, 0)), 1, 12, 0, 0, 0, 0, 0);
+        var a = new Angaben(2026, List.of(arbeitnehmer("A", 40_000_00, 0), arbeitnehmer("B", 20_000_00, 0)), 1, 12, 0, 0, 0, 0, 0, 0);
         assertThat(b.vergleiche(a).zusammen().kinderfreibetragGuenstiger()).isFalse();
-        var reich = new Angaben(2026, List.of(arbeitnehmer("A", 150_000_00, 0), arbeitnehmer("B", 80_000_00, 0)), 1, 12, 0, 0, 0, 0, 0);
+        var reich = new Angaben(2026, List.of(arbeitnehmer("A", 150_000_00, 0), arbeitnehmer("B", 80_000_00, 0)), 1, 12, 0, 0, 0, 0, 0, 0);
         assertThat(b.vergleiche(reich).zusammen().kinderfreibetragGuenstiger()).isTrue();
     }
 
@@ -104,7 +104,7 @@ class BerechnungTest {
     @Test
     void krankheitskosten_nur_ueber_der_zumutbaren_belastung() {
         var p = new Angaben.Person("A", 31_230_00, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0); // Einkünfte 30 000
-        var e = b.vergleiche(new Angaben(2026, List.of(p), 0, 0, 0, 0, 0, 3_000_00, 0)).zusammen();
+        var e = b.vergleiche(new Angaben(2026, List.of(p), 0, 0, 0, 0, 0, 3_000_00, 0, 0)).zusammen();
         // zumutbar: 5 % von 15 340 + 6 % von 14 660 = 767 + 879,60 = 1 646,60 → abziehbar 1 353,40
         assertThat(e.schritte()).anyMatch(s -> s.text().contains("Außergewöhnliche") && s.cent() == -1_353_40);
     }
@@ -112,14 +112,21 @@ class BerechnungTest {
     @Test
     void spenden_hoechstens_20_prozent() {
         var p = new Angaben.Person("A", 11_230_00, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0); // Einkünfte 10 000
-        var e = b.vergleiche(new Angaben(2026, List.of(p), 0, 0, 0, 0, 0, 0, 5_000_00)).zusammen();
+        var e = b.vergleiche(new Angaben(2026, List.of(p), 0, 0, 0, 0, 0, 0, 5_000_00, 0)).zusammen();
         assertThat(e.schritte()).anyMatch(s -> s.text().contains("Spenden") && s.cent() == -2_000_00);
+    }
+
+    @Test
+    void parteispende_halb_von_der_steuer() {
+        var p = new Angaben.Person("A", 40_000_00, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0);
+        var e = b.vergleiche(new Angaben(2026, List.of(p), 0, 0, 0, 0, 0, 0, 0, 120_00)).zusammen();
+        assertThat(e.schritte()).anyMatch(s -> s.text().contains("§ 34g") && s.cent() == -60_00);
     }
 
     @Test
     void verlust_aus_selbststaendigkeit_mindert_die_einkuenfte() {
         var p = new Angaben.Person("A", 30_000_00, 0, 0, 0, 0, 0, 0, 0, 0, -2_000_00, 0, 0, 0, 0, 0);
-        var e = b.vergleiche(new Angaben(2026, List.of(p), 0, 0, 0, 0, 0, 0, 0)).zusammen();
+        var e = b.vergleiche(new Angaben(2026, List.of(p), 0, 0, 0, 0, 0, 0, 0, 0)).zusammen();
         assertThat(e.schritte()).anyMatch(s -> s.text().contains("Summe der Einkünfte") && s.cent() == 26_770_00);
     }
 }

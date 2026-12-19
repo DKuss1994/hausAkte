@@ -9,6 +9,8 @@ import de.hausakte.steuer.domain.LohnsteuerbescheinigungLeser;
 import de.hausakte.steuer.domain.LohnsteuerbescheinigungLeser.Feld;
 import de.hausakte.steuer.domain.Steuerregeln;
 import de.hausakte.steuer.domain.Steuerposten;
+import de.hausakte.steuer.domain.VorjahresErklaerungLeser;
+import de.hausakte.steuer.domain.BescheidLeser;
 
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -46,8 +48,12 @@ public class SteuerAusfuellhilfe {
         }
     }
 
+    /** Die Erklärung des Vorjahres als Vorlage: was damals angegeben wurde und was dafür dieses Jahr noch fehlt. */
+    public record Vorjahr(UUID dokument, VorjahresErklaerungLeser.Erklaerung erklaerung, List<String> checkliste) {
+    }
+
     public record Uebersicht(int jahr, List<PersonAnsicht> kandidaten, List<Partnerangaben> partner, List<Feldwert> haushalt,
-                             Berechnung.Vergleich vergleich, List<PostenAnsicht> posten) {
+                             Berechnung.Vergleich vergleich, List<PostenAnsicht> posten, Vorjahr vorjahr) {
         public long offen() {
             return posten.stream().filter(p -> p.posten().status().equals(SteuerbelegeSammeln.Posten.VORSCHLAG)).count();
         }
@@ -94,8 +100,28 @@ public class SteuerAusfuellhilfe {
         return ergebnis;
     }
 
+    public record BescheidAnsicht(UUID dokument, BescheidLeser.Bescheid bescheid) {
+    }
+
+    /** Ein Bescheid mit Vergleich: zur eigenen Schätzung (falls es Regeln für das Jahr gibt) und zur abgegebenen Erklärung. */
+    public record Bescheidpruefung(UUID dokument, BescheidLeser.Bescheid bescheid, Long geschaetzteSteuer, Long geschaetzteErstattung,
+                                   UUID erklaerung, List<String> vergleich) {
+        public Long abweichungSteuer() {
+            return geschaetzteSteuer == null || bescheid.einkommensteuer() == null ? null : bescheid.einkommensteuer() - geschaetzteSteuer;
+        }
+
+        public boolean auffaellig() {
+            Long a = abweichungSteuer();
+            return (a != null && Math.abs(a) > 100_00) || bescheid.hinweise().stream().anyMatch(h -> h.art() == BescheidLeser.Art.ABWEICHUNG);
+        }
+    }
+
     /** Port: gesammelte Posten eines Jahres. */
     public interface Postenquelle {
+        default List<BescheidAnsicht> bescheide() {
+            return List.of();
+        }
+
         List<PostenAnsicht> posten(int jahr);
 
         void aendern(UUID posten, String status, Long cent);
@@ -115,6 +141,12 @@ public class SteuerAusfuellhilfe {
 
         /** Personen mit Gehalts- oder Lohnsteuerunterlagen – Vorschlag für die Steuerpflichtigen. */
         List<PersonId> mitArbeitsunterlagen();
+
+        record Text(UUID dokument, String text) {
+        }
+
+        /** Ausdrucke abgegebener Steuererklärungen (Kandidaten; das Jahr wird beim Lesen geprüft). */
+        List<Text> erklaerungen();
     }
 
     /** Port: von Hand eingetragene Werte je Jahr (Schlüssel → Cent bzw. Zahl als Text; „partner1/2“ → Personen-ID oder „keine“). */
@@ -150,6 +182,7 @@ public class SteuerAusfuellhilfe {
         HAUSHALTSFELDER.put("handwerker", "Handwerker – nur Arbeitskosten");
         HAUSHALTSFELDER.put("krankheit", "Krankheitskosten (Arzt, Zahnarzt, Brille, Apotheke – selbst bezahlt)");
         HAUSHALTSFELDER.put("spenden", "Spenden und Mitgliedsbeiträge (gemeinnützig)");
+        HAUSHALTSFELDER.put("parteispenden", "Spenden an politische Parteien (50 % zurück, § 34g)");
     }
 
     static final java.util.Set<String> ZAHLEN = java.util.Set.of("km", "fahrtTage", "homeofficeTage", "kinder", "kindergeldMonate");
@@ -167,6 +200,36 @@ public class SteuerAusfuellhilfe {
         this.personen = personen;
         this.postenquelle = postenquelle;
         this.gewinne = gewinne;
+    }
+
+    /** Alle gelesenen Bescheide, je mit Vergleich zur Schätzung und zur abgegebenen Erklärung. */
+    public List<Bescheidpruefung> bescheidpruefungen() {
+        var erklaerungen = belege.erklaerungen().stream()
+                .flatMap(t -> VorjahresErklaerungLeser.lies(t.text()).map(e -> Map.entry(t.dokument(), e)).stream()).toList();
+        var liste = new ArrayList<Bescheidpruefung>();
+        for (var b : postenquelle.bescheide()) {
+            int jahr = b.bescheid().jahr();
+            Long steuer = null, erstattung = null;
+            if (unterstuetzt(jahr)) {
+                var besser = uebersicht(jahr).vergleich().besser();
+                steuer = besser.einkommensteuer();
+                erstattung = besser.erstattung();
+            }
+            var erkl = erklaerungen.stream().filter(e -> e.getValue().jahr() == jahr).findFirst();
+            var vergleich = new ArrayList<String>();
+            var f = java.text.NumberFormat.getNumberInstance(java.util.Locale.GERMANY);
+            erkl.ifPresent(e -> {
+                for (var p : e.getValue().personen()) {
+                    if (p.werbungskosten() > 0) {
+                        vergleich.add((p.vorname() == null ? "" : p.vorname() + ": ") + "Werbungskosten ohne Fahrten angegeben "
+                                + f.format(p.werbungskosten() / 100) + " €" + (p.km() != null && p.tage() != null
+                                ? ", Fahrten " + p.tage() + " Tage × " + p.km() + " km" : ""));
+                    }
+                }
+            });
+            liste.add(new Bescheidpruefung(b.dokument(), b.bescheid(), steuer, erstattung, erkl.map(Map.Entry::getKey).orElse(null), vergleich));
+        }
+        return liste;
     }
 
     /** Posten bestätigen („passt“), verwerfen („weg“) oder mit anderem Betrag bestätigen. */
@@ -199,6 +262,11 @@ public class SteuerAusfuellhilfe {
         var gesammelt = doppelteMarkieren(postenquelle.posten(jahr));
         var gezaehlt = gesammelt.stream().filter(PostenAnsicht::zaehlt).map(PostenAnsicht::posten).toList();
         var journal = gewinne.apply(jahr);
+        var vorjahrText = belege.erklaerungen().stream()
+                .flatMap(t -> VorjahresErklaerungLeser.lies(t.text()).filter(e -> e.jahr() == jahr - 1).map(e -> Map.entry(t.dokument(), e)).stream())
+                .findFirst();
+        var vorjahr = vorjahrText.map(Map.Entry::getValue).orElse(null);
+        String vorjahrQuelle = "Erklärung " + (jahr - 1);
 
         var liste = new ArrayList<Partnerangaben>();
         for (PersonAnsicht p : partner) {
@@ -239,6 +307,16 @@ public class SteuerAusfuellhilfe {
                 vorschlag.put("gewinn", journal.get(p.id()));
                 quelle.put("gewinn", "Buchhaltung (EÜR-Journal)");
             }
+            // Vorjahr als Vorlage – nur, wo es (noch) keine bessere Quelle gibt
+            var vj = vorjahr == null ? Optional.<VorjahresErklaerungLeser.Person>empty() : vorjahrPerson(vorjahr, p);
+            if (vj.isPresent()) {
+                var v = vj.get();
+                vorlage(vorschlag, quelle, "km", v.km() == null ? null : (long) v.km(), vorjahrQuelle);
+                vorlage(vorschlag, quelle, "homeofficeTage", v.homeofficeTage() == null ? null : (long) v.homeofficeTage(), vorjahrQuelle);
+                vorlage(vorschlag, quelle, "weitereWk", v.werbungskosten() > 0 ? v.werbungskosten() : null, vorjahrQuelle);
+                vorlage(vorschlag, quelle, "gewerkschaft", v.gewerkschaft() > 0 ? v.gewerkschaft() : null, vorjahrQuelle);
+                if (!tage.containsKey(p.id())) vorlage(vorschlag, quelle, "fahrtTage", v.tage() == null ? null : (long) v.tage(), vorjahrQuelle);
+            }
             String dienstplanHinweis = null;
             Belege.Arbeitstage a = tage.get(p.id());
             if (a != null && a.tage() > 0) {
@@ -276,6 +354,20 @@ public class SteuerAusfuellhilfe {
                 default -> passend.isEmpty() ? null : passend.stream().mapToLong(SteuerbelegeSammeln.Posten::cent).sum();
             };
             String q = kategorie == null ? (v == null ? null : "Personen im Archiv") : passend.isEmpty() ? null : passend.size() + " Belegen";
+            if (v == null && vorjahr != null) {
+                Long alt = switch (e.getKey()) {
+                    case "spenden" -> vorjahr.spenden();
+                    case "parteispenden" -> vorjahr.parteispenden();
+                    case "kinderbetreuung" -> vorjahr.kinderbetreuung();
+                    case "haushaltsnah" -> vorjahr.haushaltsnah();
+                    case "handwerker" -> vorjahr.handwerker();
+                    default -> 0L;
+                };
+                if (alt != null && alt > 0) {
+                    v = alt;
+                    q = vorjahrQuelle;
+                }
+            }
             haushalt.add(new Feldwert("haushalt." + e.getKey(), e.getValue(), ZAHLEN.contains(e.getKey()) ? Feldart.ZAHL : Feldart.GELD,
                     v, q, null, zahlAusSpeicher(hand.get("haushalt." + e.getKey()))));
         }
@@ -284,8 +376,45 @@ public class SteuerAusfuellhilfe {
         Map<String, Long> h = new HashMap<>();
         haushalt.forEach(f -> h.put(f.schluessel().substring("haushalt.".length()), f.wertOderNull()));
         var angaben = new Angaben(jahr, personenAngaben, (int) (long) h.get("kinder"), (int) (long) h.get("kindergeldMonate"),
-                h.get("kinderbetreuung"), h.get("haushaltsnah"), h.get("handwerker"), h.get("krankheit"), h.get("spenden"));
-        return new Uebersicht(jahr, menschen, liste, haushalt, new Berechnung(regeln).vergleiche(angaben), gesammelt);
+                h.get("kinderbetreuung"), h.get("haushaltsnah"), h.get("handwerker"), h.get("krankheit"), h.get("spenden"), h.get("parteispenden"));
+        Vorjahr vj = vorjahrText.map(x -> new Vorjahr(x.getKey(), x.getValue(), checkliste(x.getValue(), jahr, gezaehlt))).orElse(null);
+        return new Uebersicht(jahr, menschen, liste, haushalt, new Berechnung(regeln).vergleiche(angaben), gesammelt, vj);
+    }
+
+    private static void vorlage(Map<String, Long> vorschlag, Map<String, String> quelle, String feld, Long wert, String q) {
+        if (wert == null || vorschlag.containsKey(feld)) return;
+        vorschlag.put(feld, wert);
+        quelle.put(feld, q);
+    }
+
+    /** Person der Vorjahreserklärung zur Person in hausAkte – über den Vornamen. */
+    private static Optional<VorjahresErklaerungLeser.Person> vorjahrPerson(VorjahresErklaerungLeser.Erklaerung e, PersonAnsicht p) {
+        String vorname = p.name().strip().split("\\s+")[0];
+        return e.person(vorname);
+    }
+
+    /** Was im Vorjahr angegeben wurde, wofür es dieses Jahr noch keinen Beleg gibt. */
+    static List<String> checkliste(VorjahresErklaerungLeser.Erklaerung e, int jahr, List<SteuerbelegeSammeln.Posten> gesammelt) {
+        var liste = new ArrayList<String>();
+        java.util.function.Predicate<Steuerposten.Kategorie> fehlt = k -> gesammelt.stream().noneMatch(x -> x.kategorie() == k);
+        var f = java.text.NumberFormat.getNumberInstance(java.util.Locale.GERMANY);
+        if (e.parteispenden() > 0) liste.add("Parteispende " + e.jahr() + ": " + f.format(e.parteispenden() / 100) + " € – Spendenbestätigung " + jahr + " ins Archiv legen");
+        if (e.spenden() > 0 && fehlt.test(Steuerposten.Kategorie.SPENDE)) {
+            liste.add("Spenden " + e.jahr() + ": " + f.format(e.spenden() / 100) + " € – Zuwendungsbestätigungen " + jahr + " fehlen noch");
+        }
+        if (e.kinderbetreuung() > 0 && fehlt.test(Steuerposten.Kategorie.KINDERBETREUUNG)) {
+            liste.add("Kinderbetreuung " + e.jahr() + ": " + f.format(e.kinderbetreuung() / 100) + " € – Kita-Bescheid " + jahr + " fehlt noch");
+        }
+        if ((e.haushaltsnah() > 0 || e.handwerker() > 0) && fehlt.test(Steuerposten.Kategorie.HAUSHALTSNAH)) {
+            liste.add("Haushaltsnahe Aufwendungen " + e.jahr() + " – Nebenkostenabrechnung " + jahr + " fehlt noch");
+        }
+        for (var p : e.personen()) {
+            for (var x : p.posten()) {
+                liste.add((p.vorname() == null ? "" : p.vorname() + ": ") + x.bezeichnung() + " (" + f.format(x.cent() / 100) + " € in " + e.jahr()
+                        + ") – auch " + jahr + "?");
+            }
+        }
+        return liste;
     }
 
     /** Speichert die Eingaben der Seite; leere Felder bedeuten „Vorschlag aus den Belegen nehmen“. */
