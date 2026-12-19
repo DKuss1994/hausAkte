@@ -150,7 +150,7 @@ class ErfassungsDienstTest {
 
         assertThat(ergebnis).singleElement().satisfies(e -> {
             assertThat(e.art()).isEqualTo(ABGELEHNT);
-            assertThat(e.meldung()).isEqualTo("Dieses Dateiformat wird nicht unterstützt. Erlaubt sind JPG, PNG, HEIC, PDF und ZIP.");
+            assertThat(e.meldung()).isEqualTo("Dieses Dateiformat wird nicht unterstützt. Erlaubt sind JPG, PNG, HEIC, PDF, ZIP sowie Excel, Word und CSV.");
         });
         assertThat(ablage.angelegt).isEmpty();
         assertThat(speicher.zwischen).isEmpty();

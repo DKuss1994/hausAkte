@@ -10,6 +10,7 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.ModelAttribute;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.ResponseBody;
@@ -37,16 +38,48 @@ class ErfassungController {
 
     private final ErfassungsDienst dienst;
     private final Personen personen;
+    private final MailAbholer mail;
 
-    ErfassungController(ErfassungsDienst dienst, Personen personen) {
+    ErfassungController(ErfassungsDienst dienst, Personen personen, MailAbholer mail) {
         this.dienst = dienst;
         this.personen = personen;
+        this.mail = mail;
+    }
+
+    @ModelAttribute
+    void mailStand(Model model) {
+        model.addAttribute("mailEingerichtet", mail.eingerichtet());
+        model.addAttribute("mailAutomatisch", mail.eingerichtet() && mail.automatisch());
     }
 
     @GetMapping("/hochladen")
     String seite(Model model) {
         model.addAttribute("personen", personen.alle());
         return "hochladen";
+    }
+
+    /** Mail-Ordner „hausAkte“ jetzt abholen. */
+    @PostMapping("/mail/abholen")
+    String mailAbholen(org.springframework.web.servlet.mvc.support.RedirectAttributes weiter) {
+        if (!mail.eingerichtet()) {
+            weiter.addFlashAttribute("fehler", "Der Mail-Abruf ist noch nicht eingerichtet.");
+            return "redirect:/hochladen";
+        }
+        try {
+            int n = mail.einmal();
+            weiter.addFlashAttribute("meldung", n == 0 ? "Keine neuen Dokumente im Mail-Ordner."
+                    : n + (n == 1 ? " Dokument" : " Dokumente") + " aus den Mails übernommen – werden jetzt verarbeitet.");
+        } catch (Exception e) {
+            weiter.addFlashAttribute("fehler", "Mail-Abruf fehlgeschlagen: " + e.getMessage());
+        }
+        return "redirect:/hochladen";
+    }
+
+    @PostMapping("/mail/automatisch")
+    String mailAutomatisch(@RequestParam boolean an, org.springframework.web.servlet.mvc.support.RedirectAttributes weiter) {
+        mail.automatischSetzen(an);
+        weiter.addFlashAttribute("meldung", an ? "Mails werden jetzt alle 5 Minuten automatisch abgeholt." : "Mails werden nur noch auf Knopfdruck abgeholt.");
+        return "redirect:/hochladen";
     }
 
     /** Eine Datei pro Anfrage – so kann die Seite den Fortschritt je Datei anzeigen. */

@@ -97,6 +97,19 @@ public class DokumentVerarbeitung implements JobBearbeiter {
         String pdfPfad = "pdf/" + id + ".pdf";
         String vorschauPfad = "thumbs/" + id + ".jpg";
 
+        // Büro-Datei (Excel, Word, CSV): mit LibreOffice zu PDF, Text direkt aus dem PDF – keine OCR, keine Lesefehler
+        if (dokument.originale().size() == 1 && dokument.originale().getFirst().format().istBuero()) {
+            Path original = daten.resolve(dokument.originale().getFirst().pfad());
+            Path umgewandelt = arbeit.resolve("buero.pdf");
+            pdf.ausBuero(original, umgewandelt);
+            List<String> texte = pdf.textJeSeite(umgewandelt);
+            kopieren(umgewandelt, daten.resolve(pdfPfad));
+            List<Path> seitenbilder = pdf.rasterisieren(umgewandelt, verzeichnis(arbeit.resolve("vorschau")));
+            bilder.jpg(seitenbilder.getFirst(), verzeichnisFuer(daten.resolve(vorschauPfad)), VORSCHAU_BREITE);
+            seiten.speichern(id, List.of());
+            return new VerarbeitungsErgebnis(String.join(SEITENTRENNER, texte).strip(), pdfPfad, vorschauPfad, List.of(), 100.0);
+        }
+
         // Sonderfall: genau ein digitales PDF mit Textebene – Text direkt übernehmen, keine OCR nötig
         if (dokument.originale().size() == 1 && dokument.originale().getFirst().format() == de.hausakte.shared.Dateiformat.PDF) {
             Path original = daten.resolve(dokument.originale().getFirst().pfad());

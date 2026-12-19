@@ -26,7 +26,7 @@ public class ErfassungsDienst {
 
     static final long MAX_DATEIGROESSE = 500L * 1024 * 1024;
     static final String NICHT_UNTERSTUETZT =
-            "Dieses Dateiformat wird nicht unterstützt. Erlaubt sind JPG, PNG, HEIC, PDF und ZIP.";
+            "Dieses Dateiformat wird nicht unterstützt. Erlaubt sind JPG, PNG, HEIC, PDF, ZIP sowie Excel, Word und CSV.";
 
     private final OriginalSpeicher speicher;
     private final Ablage ablage;
@@ -59,7 +59,7 @@ public class ErfassungsDienst {
         } catch (DateiZuGross e) {
             return List.of(ErfassungsErgebnis.abgelehnt(eingang.dateiname(), e.getMessage()));
         }
-        Dateiformat format = Dateiformat.erkenne(datei.kopf());
+        Dateiformat format = Dateiformat.erkenne(datei.kopf(), eingang.dateiname());
         if (format == Dateiformat.ZIP) {
             // Ein ZIP ist ein eigener Stapel (Reihenfolge wie im ZIP)
             var zipEingang = new Eingang(eingang.dateiname(), eingang.inhalt(), eingang.person(), eingang.erzwingen(),
@@ -143,7 +143,7 @@ public class ErfassungsDienst {
                     ergebnisse.add(ErfassungsErgebnis.abgelehnt(name, e.getMessage()));
                     return;
                 }
-                Dateiformat format = Dateiformat.erkenne(datei.kopf());
+                Dateiformat format = Dateiformat.erkenne(datei.kopf(), name);
                 if (format == Dateiformat.ZIP) {
                     speicher.verwerfen(datei);
                     ergebnisse.add(ErfassungsErgebnis.abgelehnt(name, "Ein ZIP in einem ZIP wird nicht entpackt."));

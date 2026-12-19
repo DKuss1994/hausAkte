@@ -13,6 +13,12 @@ RUN apt-get update \
  && apt-get install -y --no-install-recommends libheif-plugin-libde265 libheif-plugin-x265 \
  && rm -rf /var/lib/apt/lists/*
 
+# Büro-Dateien (Excel, Word, CSV) → PDF; ohne Oberfläche, mit gängigen Schriften für eine ordentliche Darstellung
+RUN apt-get update \
+ && apt-get install -y --no-install-recommends libreoffice-calc-nogui libreoffice-writer-nogui fonts-liberation fonts-dejavu-core \
+ && rm -rf /var/lib/apt/lists/* \
+ && soffice --version
+
 # Genauigkeit vor Geschwindigkeit: das genauere "tessdata_best"-Modell für Deutsch statt des schnellen Standards.
 ADD https://github.com/tesseract-ocr/tessdata_best/raw/main/deu.traineddata /usr/share/tesseract-ocr/5/tessdata/deu.traineddata
 RUN chmod 644 /usr/share/tesseract-ocr/5/tessdata/deu.traineddata \

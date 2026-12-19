@@ -97,7 +97,9 @@ public class DokumentErkennen implements JobBearbeiter {
 
     /**
      * Stufe 3: Sind Regeln und Ähnlichkeit nicht sicher genug, wird das Sprachmodell gefragt. Seine Antwort zählt wie
-     * ein zusätzliches Stichwort – allein kann es ein Dokument daher nie automatisch einsortieren.
+     * ein zusätzliches Stichwort, hebt ein Dokument aber höchstens bis „bitte bestätigen“ – nie bis „automatisch“.
+     * Grund (Messung an 221 bestätigten Dokumenten): Das Modell stimmt oft gerade dann zu, wenn die Regeln sich irren,
+     * und seine eigene Sicherheitsangabe sagt darüber nichts aus.
      */
     private ArtErgebnis sprachmodellFragen(ArtErgebnis art, String text, List<Dokumentart> arten, List<String> hinweise) {
         if (ports.sprachmodell() == null || art.konfidenz().wert() >= Konfidenz.AUTOMATISCH || text.isBlank()) return art;
@@ -107,12 +109,18 @@ public class DokumentErkennen implements JobBearbeiter {
             var vorschlag = ports.sprachmodell().einordnen(text, arten, beispiele);
             if (vorschlag.isPresent() && vorschlag.get().sicherheit() >= Konfidenz.BESTAETIGEN
                     && arten.stream().anyMatch(a -> a.schluessel().equals(vorschlag.get().art()))) {
-                return ArtErkennung.plus(art, vorschlag.get().art(), 1, "Sprachmodell: " + vorschlag.get().begruendung());
+                return hoechstensBestaetigen(ArtErkennung.plus(art, vorschlag.get().art(), 1, "Sprachmodell: " + vorschlag.get().begruendung()));
             }
         } catch (Sprachmodell.NichtErreichbar ex) {
             hinweise.add("Sprachmodell nicht erreichbar (" + ex.getMessage() + ")");
         }
         return art;
+    }
+
+    /** Knapp unter der Schwelle „automatisch“ deckeln. */
+    static ArtErgebnis hoechstensBestaetigen(ArtErgebnis e) {
+        if (e.konfidenz().wert() < Konfidenz.AUTOMATISCH) return e;
+        return new ArtErgebnis(e.kandidaten(), new Konfidenz(Konfidenz.AUTOMATISCH - 0.01));
     }
 
     /** Antwort aus der Klärungs-Inbox: einsortieren und daraus lernen. */

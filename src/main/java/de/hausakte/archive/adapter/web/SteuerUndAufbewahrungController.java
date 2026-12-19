@@ -74,6 +74,7 @@ class SteuerUndAufbewahrungController {
                 .forEach(z -> jePerson.computeIfAbsent(z.person().isEmpty() ? "Ohne Person" : z.person(), k -> new ArrayList<>()).add(z));
         model.addAttribute("jahre", jahre);
         model.addAttribute("jahr", gewaehlt);
+        model.addAttribute("steuerhilfe", gewaehlt >= 2026); // Regeln gibt es ab 2026 (docs/steuer)
         model.addAttribute("jePerson", jePerson);
         model.addAttribute("anzahl", jePerson.values().stream().mapToInt(List::size).sum());
         return "steuer";

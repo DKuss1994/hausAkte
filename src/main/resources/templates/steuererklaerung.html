@@ -1,0 +1,125 @@
+<!DOCTYPE html>
+<html lang="de" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragmente :: kopf('Steuer')}"></head>
+<body>
+<header th:replace="~{fragmente :: navigation}"></header>
+<main class="inhalt">
+    <p class="brotkrumen"><a th:href="@{/steuer(jahr=${jahr})}" th:text="|Steuer-Mappe ${jahr}|">Steuer-Mappe</a> ›</p>
+    <h1 th:text="|Steuererklärung ${jahr} – Ausfüllhilfe|">Steuererklärung 2026</h1>
+    <div th:replace="~{fragmente :: meldungen}"></div>
+
+    <section class="steuer-ergebnis karte">
+        <h2 th:text="${besser.erstattung() >= 0} ? |Voraussichtlich ${fmt.euro(besser.erstattung())} Erstattung| : |Voraussichtlich ${fmt.euro(-besser.erstattung())} Nachzahlung|">Erstattung</h2>
+        <p th:if="${v.einzeln() != null}">
+            <strong th:text="${fmt.name(besser.veranlagung())}">Zusammenveranlagung</strong> ist günstiger<span th:if="${v.vorteil() > 0}" th:text="| – um ${fmt.euro(v.vorteil())}|"></span>.
+        </p>
+        <p class="leise">Schätzung nach den Regeln in <code>docs/steuer/</code>. Nicht berücksichtigt: Kirchensteuer, Sonderfälle
+            (Vermietung, Kapitalerträge, Ausland). Verbindlich ist nur der Steuerbescheid.</p>
+    </section>
+
+    <section id="belege">
+        <h2 th:text="|Gesammelte Belege (${#lists.size(u.posten())})|">Gesammelte Belege</h2>
+        <p class="leise">hausAkte prüft jedes eingeordnete Dokument im Hintergrund auf steuerlich Relevantes. Beträge liest das lokale
+            Sprachmodell – bitte kurz prüfen. Ungeprüfte zählen schon mit; „Gehört nicht dazu“ nimmt sie heraus.</p>
+        <p th:if="${u.offen() > 0}" class="meldung" th:text="|${u.offen()} noch nicht geprüft|">3 ungeprüft</p>
+        <p th:if="${#lists.isEmpty(u.posten())}" class="leise">Noch nichts gefunden. Neue Belege werden laufend geprüft.</p>
+        <div class="tabelle-rahmen" th:unless="${#lists.isEmpty(u.posten())}">
+            <table class="tabelle">
+                <thead><tr><th>Art</th><th>Beleg</th><th>Betrag</th><th></th></tr></thead>
+                <tbody>
+                <tr th:each="x : ${u.posten()}" th:classappend="${x.posten().status() == 'VERWORFEN' or x.doppelt()} ? 'verworfen' : ''">
+                    <td th:text="${x.posten().kategorie().name}">Kita</td>
+                    <td>
+                        <a th:href="@{/dokumente/{id}(id=${x.posten().dokument()})}" th:text="${x.titel()}">Titel</a>
+                        <small class="leise" th:if="${x.posten().beschreibung()}" th:text="${x.posten().beschreibung()}"><br>Beschreibung</small>
+                        <small class="leise" th:if="${x.hinweis()}" th:text="| · ${x.hinweis()}|">Hinweis</small>
+                    </td>
+                    <td class="zahl" th:text="${fmt.euro(x.posten().cent())}">0 €</td>
+                    <td>
+                        <form th:action="@{/steuer/{j}/posten/{id}(j=${jahr},id=${x.posten().id()})}" method="post" class="posten-aktionen">
+                            <span th:if="${x.posten().status() == 'BESTAETIGT'}" class="status gut">geprüft</span>
+                            <span th:if="${x.posten().status() == 'VERWORFEN'}" class="status">gehört nicht dazu</span>
+                            <th:block th:if="${x.posten().status() == 'VORSCHLAG'}">
+                                <input name="betrag" inputmode="decimal" size="8" placeholder="anderer Betrag" aria-label="anderer Betrag">
+                                <button class="knopf" name="aktion" value="passt">Passt</button>
+                                <button class="knopf zweitrangig" name="aktion" value="weg">Gehört nicht dazu</button>
+                            </th:block>
+                        </form>
+                    </td>
+                </tr>
+                </tbody>
+            </table>
+        </div>
+    </section>
+
+    <form th:action="@{/steuer/{j}/erklaerung(j=${jahr})}" method="post">
+        <h2>Wer gibt ab?</h2>
+        <div class="filter">
+            <label>Steuerpflichtige/r 1
+                <select name="partner1">
+                    <option th:each="p : ${u.kandidaten()}" th:value="${p.id().wert()}" th:text="${p.name()}"
+                            th:selected="${#lists.size(u.partner()) > 0 and u.partner()[0].person().id() == p.id()}">Name</option>
+                </select>
+            </label>
+            <label>Ehepartner/in (Zusammenveranlagung)
+                <select name="partner2">
+                    <option value="keine" th:selected="${#lists.size(u.partner()) < 2}">– allein –</option>
+                    <option th:each="p : ${u.kandidaten()}" th:value="${p.id().wert()}" th:text="${p.name()}"
+                            th:selected="${#lists.size(u.partner()) > 1 and u.partner()[1].person().id() == p.id()}">Name</option>
+                </select>
+            </label>
+        </div>
+
+        <section th:each="p : ${u.partner()}" class="steuer-person">
+            <h2 th:text="${p.person().name()}">Name</h2>
+            <p th:unless="${p.lohnsteuerbescheinigungDa()}" class="meldung fehler"
+               th:text="|Keine Lohnsteuerbescheinigung ${jahr} im Archiv – kommt meist im Januar/Februar. Bis dahin Werte von Hand eintragen oder leer lassen.|">Fehlt</p>
+            <p th:if="${p.dienstplanHinweis()}" class="leise" th:text="${p.dienstplanHinweis()}">Hinweis</p>
+            <div class="steuer-felder">
+                <label th:each="f : ${p.felder()}">
+                    <span th:text="${f.bezeichnung()}">Feld</span>
+                    <input th:name="${f.schluessel()}" th:value="${fmt.feld(f, f.vonHand())}" th:placeholder="${fmt.feld(f, f.vorschlag())}"
+                           th:attr="inputmode=${f.art().name() == 'ZAHL'} ? 'numeric' : 'decimal'" th:classappend="${f.vonHand() != null} ? 'von-hand' : ''">
+                    <small class="leise" th:if="${f.quelle() != null and f.vonHand() == null}">
+                        <a th:if="${f.quelleDokument() != null}" th:href="@{/dokumente/{id}(id=${f.quelleDokument()})}" th:text="|aus ${f.quelle()}|">Quelle</a>
+                        <span th:unless="${f.quelleDokument() != null}" th:text="|aus ${f.quelle()}|">Quelle</span>
+                    </small>
+                    <small class="leise" th:if="${f.vonHand() != null}">von Hand – leeren, um den Beleg-Wert zu nehmen</small>
+                </label>
+            </div>
+        </section>
+
+        <section>
+            <h2>Haushalt und Kinder</h2>
+            <div class="steuer-felder">
+                <label th:each="f : ${u.haushalt()}">
+                    <span th:text="${f.bezeichnung()}">Feld</span>
+                    <input th:name="${f.schluessel()}" th:value="${fmt.feld(f, f.vonHand())}" th:placeholder="${fmt.feld(f, f.vorschlag())}"
+                           th:attr="inputmode=${f.art().name() == 'ZAHL'} ? 'numeric' : 'decimal'" th:classappend="${f.vonHand() != null} ? 'von-hand' : ''">
+                    <small class="leise" th:if="${f.quelle() != null and f.vonHand() == null}" th:text="|aus ${f.quelle()}|">Quelle</small>
+                </label>
+            </div>
+        </section>
+
+        <div class="speichern-leiste">
+            <span class="leise">Leere Felder: Wert aus den Belegen (grau) bzw. 0.</span>
+            <button class="knopf">Speichern und neu rechnen</button>
+        </div>
+    </form>
+
+    <section th:each="e : ${v.alle()}">
+        <h2 th:text="|Rechenweg: ${v.einzeln() == null ? 'Einkommensteuer' : fmt.name(e.veranlagung())}|">Rechenweg</h2>
+        <div class="tabelle-rahmen">
+            <table class="tabelle">
+                <tbody>
+                <tr th:each="s : ${e.schritte()}" th:classappend="${s.summe()} ? 'summe' : ''">
+                    <td th:text="${s.text()}">Schritt</td>
+                    <td class="zahl" th:text="${fmt.euro(s.cent())}">0 €</td>
+                </tr>
+                </tbody>
+            </table>
+        </div>
+    </section>
+</main>
+</body>
+</html>

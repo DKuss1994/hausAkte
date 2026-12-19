@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="de">
+<head>
+    <meta charset="UTF-8" />
+    <title th:text="${titel}">Rechnung</title>
+    <style>
+        @page { size: A4; margin: 20mm 18mm 25mm 22mm;
+            @bottom-center { content: element(fuss); } }
+        body { font-family: 'Liberation Sans', 'DejaVu Sans', sans-serif; font-size: 10pt; color: #222; }
+        .absenderzeile { font-size: 7.5pt; color: #555; border-bottom: 0.5pt solid #999; padding-bottom: 1mm; margin-top: 18mm; width: 85mm; }
+        .empfaenger { height: 32mm; margin-top: 2mm; white-space: pre-line; }
+        .kopf { width: 100%; margin-top: 6mm; }
+        .kopf td { vertical-align: top; }
+        .daten { text-align: right; }
+        h1 { font-size: 15pt; margin: 8mm 0 4mm; }
+        table.pos { width: 100%; border-collapse: collapse; margin-top: 4mm; }
+        table.pos th { text-align: left; border-bottom: 0.8pt solid #333; padding: 1.5mm 1mm; font-size: 9pt; }
+        table.pos td { border-bottom: 0.3pt solid #ccc; padding: 1.5mm 1mm; vertical-align: top; }
+        .zahl { text-align: right; white-space: nowrap; }
+        .summe td { border-bottom: none; border-top: 0.8pt solid #333; font-weight: bold; }
+        .hinweis { margin-top: 6mm; }
+        #fuss { position: running(fuss); font-size: 7.5pt; color: #555; border-top: 0.5pt solid #999; padding-top: 1.5mm; }
+    </style>
+</head>
+<body>
+<div id="fuss"><span th:text="${firma.name()}">Name</span> · <span th:text="${firma.anschrift().replace('&#10;', ', ')}">Anschrift</span> · Steuernummer <span th:text="${firma.steuernummer()}">123</span><span th:if="${!#strings.isEmpty(firma.iban())}"> · IBAN <span th:text="${firma.iban()}">DE…</span></span></div>
+
+<div class="absenderzeile" th:text="${firma.name() + ' · ' + firma.anschrift().replace('&#10;', ' · ')}">Absender</div>
+<div class="empfaenger" th:text="${r.kunde().name() + '&#10;' + r.kunde().anschrift()}">Empfänger</div>
+
+<table class="kopf"><tr>
+    <td><h1 th:text="${titel}">Rechnung</h1></td>
+    <td class="daten">
+        <div>Rechnungsnummer: <strong th:text="${r.nummer()}">2026-001</strong></div>
+        <div>Rechnungsdatum: <span th:text="${datum}">01.01.2026</span></div>
+        <div>Leistungszeitraum: <span th:text="${r.leistungszeitraum()}">März 2026</span></div>
+    </td>
+</tr></table>
+
+<p th:if="${storniert != null}" th:text="|Diese Stornorechnung hebt die Rechnung ${storniert.nummer()} vom ${stornoDatum} vollständig auf.|">Storno</p>
+
+<table class="pos">
+    <thead><tr><th>Pos.</th><th>Leistung</th><th class="zahl">Menge</th><th>Einheit</th><th class="zahl">Einzelpreis</th><th class="zahl">Betrag</th></tr></thead>
+    <tbody>
+    <tr th:each="p : ${r.positionen()}">
+        <td th:text="${p.nr()}">1</td>
+        <td th:text="${p.beschreibung()}">Beratung</td>
+        <td class="zahl" th:text="${fmt.menge(p.menge())}">2</td>
+        <td th:text="${p.einheit()}">Std.</td>
+        <td class="zahl" th:text="${fmt.euro(p.einzelpreisCent())}">50,00 €</td>
+        <td class="zahl" th:text="${fmt.euro(p.betragCent())}">100,00 €</td>
+    </tr>
+    <tr class="summe"><td></td><td colspan="4">Rechnungsbetrag</td><td class="zahl" th:text="${fmt.euro(r.summeCent())}">100,00 €</td></tr>
+    </tbody>
+</table>
+
+<p class="hinweis" th:if="${firma.kleinunternehmer()}" th:text="${hinweis19}">§ 19</p>
+<p th:if="${storniert == null}">Bitte überweisen Sie den Rechnungsbetrag innerhalb von 14 Tagen ohne Abzug unter Angabe der Rechnungsnummer
+    <span th:if="${!#strings.isEmpty(firma.iban())}" th:text="|auf das Konto ${firma.iban()}${#strings.isEmpty(firma.bic()) ? '' : ' (BIC ' + firma.bic() + ')'}${#strings.isEmpty(firma.bank()) ? '' : ', ' + firma.bank()}|">Konto</span>.</p>
+<p>Vielen Dank für den Auftrag.</p>
+</body>
+</html>

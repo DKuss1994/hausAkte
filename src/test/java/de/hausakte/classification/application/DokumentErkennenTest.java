@@ -104,6 +104,16 @@ class DokumentErkennenTest {
     }
 
     @Test
+    void sprachmodell_hebt_eine_knappe_vermutung_nicht_bis_automatisch() {
+        text = "Gesamtbrutto Nettoverdienst Herr Daniel Mustermann"; // zwei Stichwörter: knapp unter „automatisch“
+        mitModell(antwortet("gehaltsabrechnung", 1.0)).bearbeite(id.wert());
+
+        assertThat(modellGefragt).hasSize(1);
+        assertThat(einsortiert).singleElement().satisfies(e -> assertThat(e.art()).isEqualTo("gehaltsabrechnung"));
+        assertThat(status).containsEntry(id, "BITTE_BESTAETIGEN");
+    }
+
+    @Test
     void sicher_erkannte_dokumente_brauchen_das_sprachmodell_nicht() {
         text = "Lohn- und Gehaltsabrechnung Herr Daniel Mustermann Nettoverdienst Gesamtbrutto";
         mitModell(antwortet("werbung", 1.0)).bearbeite(id.wert());

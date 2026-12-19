@@ -32,6 +32,60 @@ public class PopplerPdfWerkzeug implements PdfWerkzeug {
     }
 
     @Override
+    public void ausBuero(Path original, Path ziel) {
+        try {
+            Files.createDirectories(ziel.getParent());
+            // neben dem Ziel arbeiten (Arbeitsordner des Dokuments); eigenes Profil: parallele Aufrufe stören sich nicht
+            Path ordner = Files.createTempDirectory(ziel.getParent(), "buero");
+            Path profil = Files.createTempDirectory(ziel.getParent(), "lo-profil");
+            try {
+                var befehl = new ArrayList<>(List.of("soffice", "--headless", "--norestore", "-env:UserInstallation=" + profil.toUri()));
+                if (original.getFileName().toString().toLowerCase(java.util.Locale.ROOT).endsWith(".csv")) {
+                    befehl.add("--infilter=" + csvFilter(original));
+                }
+                befehl.addAll(List.of("--convert-to", "pdf", "--outdir", ordner.toString(), original.toString()));
+                ausfuehrer.ausfuehren(befehl, Duration.ofMinutes(5)).erfolgreichOderFehler(befehl);
+                String name = original.getFileName().toString();
+                Path pdf = ordner.resolve((name.contains(".") ? name.substring(0, name.lastIndexOf('.')) : name) + ".pdf");
+                if (!Files.exists(pdf)) throw new WerkzeugFehler("LibreOffice hat kein PDF erzeugt: " + name);
+                Files.createDirectories(ziel.getParent());
+                Files.move(pdf, ziel, java.nio.file.StandardCopyOption.REPLACE_EXISTING);
+            } finally {
+                loeschen(ordner);
+                loeschen(profil);
+            }
+        } catch (java.io.IOException e) {
+            throw new java.io.UncheckedIOException(e);
+        }
+    }
+
+    /**
+     * CSV-Importfilter: Trennzeichen aus der ersten Zeile (deutsche Dateien meist „;“), UTF-8, und alle Spalten als Text –
+     * damit „1.250,00“ genau so im PDF steht und nicht als englische Zahl umgedeutet wird.
+     */
+    static String csvFilter(Path csv) throws java.io.IOException {
+        String erste;
+        try (var leser = Files.newBufferedReader(csv, java.nio.charset.StandardCharsets.UTF_8)) {
+            erste = java.util.Objects.requireNonNullElse(leser.readLine(), "");
+        } catch (java.nio.charset.MalformedInputException e) {
+            erste = "";
+        }
+        long semikolon = erste.chars().filter(c -> c == ';').count(), komma = erste.chars().filter(c -> c == ',').count(),
+                tab = erste.chars().filter(c -> c == '\t').count();
+        int trenner = tab > semikolon && tab > komma ? 9 : komma > semikolon ? 44 : 59;
+        var spalten = new java.util.StringJoiner("/");
+        for (int i = 1; i <= 100; i++) spalten.add(i + "/2");
+        return "CSV:" + trenner + ",34,76,1," + spalten;
+    }
+
+    private static void loeschen(Path ordner) throws java.io.IOException {
+        if (!Files.exists(ordner)) return;
+        try (Stream<Path> alle = Files.walk(ordner)) {
+            for (Path p : alle.sorted(java.util.Comparator.reverseOrder()).toList()) Files.deleteIfExists(p);
+        }
+    }
+
+    @Override
     public List<Path> rasterisieren(Path pdf, Path ordner) {
         var befehl = List.of("pdftoppm", "-r", "300", "-png", pdf.toString(), ordner.resolve("seite").toString());
         ausfuehrer.ausfuehren(befehl, ZEITLIMIT).erfolgreichOderFehler(befehl);

@@ -10,6 +10,7 @@
     </div>
     <p class="leise">Alles, was für die Steuererklärung dieses Jahres wichtig sein kann: Lohnsteuerbescheinigungen, Bescheide,
         Rechnungen von Handwerkern, Versicherungen, Gesundheit, Kinderbetreuung usw. Welche Arten dazugehören, steht unter „Dokumentarten“ (steuer).</p>
+    <p th:if="${steuerhilfe}"><a class="knopf" th:href="@{/steuer/{j}/erklaerung(j=${jahr})}" th:text="|Ausfüllhilfe und Steuerschätzung ${jahr} →|">Ausfüllhilfe</a></p>
     <p th:if="${anzahl == 0}" class="leise">Für dieses Jahr ist noch nichts dabei.</p>
     <section th:each="e : ${jePerson}">
         <h2 th:text="|${e.key} (${#lists.size(e.value)})|">Daniel Mustermann</h2>

@@ -1,0 +1,96 @@
+<!DOCTYPE html>
+<html lang="de" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragmente :: kopf('Buchhaltung')}"></head>
+<body>
+<header th:replace="~{fragmente :: navigation}"></header>
+<main class="inhalt">
+    <h1 th:text="|Buchhaltung ${jahr} (EÜR)|">Buchhaltung</h1>
+    <div class="chips">
+        <a th:href="@{/buchhaltung(jahr=${jahr - 1})}" th:text="${jahr - 1}">2025</a>
+        <a class="aktiv" th:text="${jahr}">2026</a>
+        <a th:href="@{/buchhaltung(jahr=${jahr + 1})}" th:text="${jahr + 1}">2027</a>
+        <a th:href="@{/buchhaltung/rechnungen(jahr=${jahr})}">Rechnungen</a>
+        <a th:href="@{/buchhaltung/einstellungen}">Einstellungen</a>
+    </div>
+    <div th:replace="~{fragmente :: meldungen}"></div>
+    <p th:if="${firma.inhaber() == null}" class="meldung fehler">Bitte zuerst unter <a th:href="@{/buchhaltung/einstellungen}">Einstellungen</a>
+        Name, Anschrift, Steuernummer und Inhaber eintragen.</p>
+
+    <div class="kacheln">
+        <div class="kachel"><small class="leise">Einnahmen</small><strong th:text="${fmt.euro(u.einnahmen())}">0 €</strong></div>
+        <div class="kachel"><small class="leise">Ausgaben</small><strong th:text="${fmt.euro(u.ausgaben())}">0 €</strong></div>
+        <div class="kachel"><small class="leise">Gewinn</small><strong th:text="${fmt.euro(u.gewinn())}">0 €</strong></div>
+    </div>
+    <p class="leise">Gebucht wird nach Zahlung (Zufluss-/Abflussprinzip). Der Gewinn geht automatisch in die Steuer-Ausfüllhilfe.
+        Buchungen lassen sich nicht ändern oder löschen, nur stornieren (GoBD).</p>
+
+    <section th:unless="${#lists.isEmpty(belege)}">
+        <h2 th:text="|Noch zu buchen (${#lists.size(belege)})|">Noch zu buchen</h2>
+        <p class="leise">Belege der Art „Selbstständigkeit“ ohne Buchung. Datum = Tag der Bezahlung.</p>
+        <form th:each="b : ${belege}" th:action="@{/buchhaltung/buchen}" method="post" class="buchen-zeile karte">
+            <input type="hidden" name="beleg" th:value="${b.dokument()}">
+            <a th:href="@{/dokumente/{id}(id=${b.dokument()})}" th:text="${b.titel()}">Beleg</a>
+            <input type="date" name="datum" th:value="${b.datum()}" aria-label="Datum" required>
+            <select name="kategorie" aria-label="Kategorie">
+                <option th:each="k : ${kategorien}" th:value="${k}" th:text="${(k.einnahme ? 'Einnahme: ' : '') + k.name}"
+                        th:selected="${k.name() == 'SONSTIGE_AUSGABE'}">Kategorie</option>
+            </select>
+            <input name="betrag" inputmode="decimal" size="9" th:value="${b.vermuteterBetrag() == null ? '' : fmt.eingabe(b.vermuteterBetrag())}"
+                   placeholder="Betrag" aria-label="Betrag" required>
+            <input name="beschreibung" th:value="${b.titel()}" aria-label="Beschreibung" required>
+            <button class="knopf">Buchen</button>
+        </form>
+    </section>
+
+    <details class="werkzeuge">
+        <summary>Buchung ohne Beleg aus dem Archiv</summary>
+        <form th:action="@{/buchhaltung/buchen}" method="post" class="filter">
+            <label>Datum<input type="date" name="datum" th:value="${heute}" required></label>
+            <label>Kategorie<select name="kategorie">
+                <option th:each="k : ${kategorien}" th:value="${k}" th:text="${(k.einnahme ? 'Einnahme: ' : '') + k.name}">K</option>
+            </select></label>
+            <label>Betrag<input name="betrag" inputmode="decimal" required></label>
+            <label>Beschreibung<input name="beschreibung" required></label>
+            <div><button class="knopf">Buchen</button></div>
+        </form>
+    </details>
+
+    <h2>Journal</h2>
+    <p th:if="${#lists.isEmpty(u.buchungen())}" class="leise">Noch keine Buchungen in diesem Jahr.</p>
+    <div class="tabelle-rahmen" th:unless="${#lists.isEmpty(u.buchungen())}">
+        <table class="tabelle">
+            <thead><tr><th>Datum</th><th>Kategorie</th><th>Beschreibung</th><th class="zahl">Betrag</th><th></th></tr></thead>
+            <tbody>
+            <tr th:each="b : ${u.buchungen()}" th:classappend="${b.stornoZu() != null} ? 'storno' : ''">
+                <td th:text="${fmt.datum(b.datum())}">01.01.2026</td>
+                <td th:text="${b.kategorie().name}">Kategorie</td>
+                <td>
+                    <span th:text="${b.beschreibung()}">Beschreibung</span>
+                    <a th:if="${b.belegId() != null}" th:href="@{/dokumente/{id}(id=${b.belegId()})}">Beleg</a>
+                </td>
+                <td class="zahl" th:text="${(b.kategorie().einnahme ? '' : '− ') + fmt.euro(b.cent())}">0 €</td>
+                <td>
+                    <form th:if="${b.stornoZu() == null}" th:action="@{/buchhaltung/buchungen/{id}/storno(id=${b.id()})}" method="post"
+                          onsubmit="return confirm('Diese Buchung stornieren? Es wird eine Gegenbuchung angelegt.')">
+                        <input type="hidden" name="jahr" th:value="${jahr}">
+                        <button class="link">Stornieren</button>
+                    </form>
+                </td>
+            </tr>
+            </tbody>
+        </table>
+    </div>
+
+    <h2>Nach Kategorie</h2>
+    <div class="tabelle-rahmen">
+        <table class="tabelle">
+            <tbody>
+            <tr th:each="e : ${u.jeKategorie()}"><td th:text="${e.key.name}">K</td><td class="zahl" th:text="${fmt.euro(e.value)}">0 €</td></tr>
+            <tr class="summe"><td>Gewinn</td><td class="zahl" th:text="${fmt.euro(u.gewinn())}">0 €</td></tr>
+            </tbody>
+        </table>
+    </div>
+    <div class="aktionen"><a class="knopf zweitrangig" th:href="@{/buchhaltung/{j}.csv(j=${jahr})}">Journal als CSV</a></div>
+</main>
+</body>
+</html>

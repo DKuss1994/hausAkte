@@ -1,0 +1,29 @@
+<!DOCTYPE html>
+<html lang="de" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragmente :: kopf('Rechnungen')}"></head>
+<body>
+<header th:replace="~{fragmente :: navigation}"></header>
+<main class="inhalt">
+    <p class="brotkrumen"><a th:href="@{/buchhaltung(jahr=${jahr})}">Buchhaltung</a> ›</p>
+    <h1 th:text="|Rechnungen ${jahr}|">Rechnungen</h1>
+    <div th:replace="~{fragmente :: meldungen}"></div>
+    <div class="aktionen"><a class="knopf" th:href="@{/buchhaltung/rechnungen/neu}">Neue Rechnung</a></div>
+    <p th:if="${#lists.isEmpty(rechnungen)}" class="leise">Noch keine Rechnungen.</p>
+    <div class="tabelle-rahmen" th:unless="${#lists.isEmpty(rechnungen)}">
+        <table class="tabelle">
+            <thead><tr><th>Nummer</th><th>Kunde</th><th>Datum</th><th class="zahl">Betrag</th><th>Status</th></tr></thead>
+            <tbody>
+            <tr th:each="r : ${rechnungen}">
+                <td><a th:href="@{/buchhaltung/rechnungen/{id}(id=${r.id()})}" th:text="${r.nummer() ?: 'Entwurf'}">2026-001</a></td>
+                <td th:text="${r.kunde().name()}">Kunde</td>
+                <td th:text="${fmt.datum(r.rechnungsdatum())}">01.01.2026</td>
+                <td class="zahl" th:text="${fmt.euro(r.summeCent())}">0 €</td>
+                <td><span class="status" th:classappend="${r.status().name() == 'BEZAHLT'} ? 'gut' : (${r.status().name() == 'GESTELLT'} ? 'pruefen' : '')"
+                          th:text="${r.istStorno() ? 'Storno' : r.status().name().toLowerCase()}">offen</span></td>
+            </tr>
+            </tbody>
+        </table>
+    </div>
+</main>
+</body>
+</html>

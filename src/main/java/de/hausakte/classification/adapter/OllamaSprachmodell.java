@@ -23,7 +23,9 @@ class OllamaSprachmodell implements Sprachmodell, de.hausakte.classification.app
 
     static final int MAX_TEXT = 2500;
     private static final String SYSTEM = "Du sortierst deutsche Papierdokumente einer Familie in Dokumentarten ein. "
-            + "Wähle genau eine Art aus der Liste. Wenn nichts passt, wähle „sonstiges“. Antworte ausschließlich mit JSON.";
+            + "Wähle genau eine Art aus der Liste. Wenn nichts passt, wähle „sonstiges“. "
+            + "Bescheide über Elterngeld, Elternzeit oder Kindergeld sind Behördenschreiben (behoerde) – "
+            + "auch wenn darin Einkommen, Lohnsteuer oder Gehaltsabrechnungen erwähnt werden. Antworte ausschließlich mit JSON.";
 
     private final URI basis;
     private final String modell;

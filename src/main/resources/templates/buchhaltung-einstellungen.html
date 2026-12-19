@@ -1,0 +1,32 @@
+<!DOCTYPE html>
+<html lang="de" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragmente :: kopf('Buchhaltung')}"></head>
+<body>
+<header th:replace="~{fragmente :: navigation}"></header>
+<main class="inhalt">
+    <p class="brotkrumen"><a th:href="@{/buchhaltung}">Buchhaltung</a> ›</p>
+    <h1>Einstellungen für Rechnungen</h1>
+    <div th:replace="~{fragmente :: meldungen}"></div>
+    <p class="leise">Diese Angaben stehen auf jeder Rechnung (Pflichtangaben nach § 14 UStG).</p>
+    <form th:action="@{/buchhaltung/einstellungen}" method="post" class="suchformular">
+        <label>Name / Firma<input name="name" th:value="${f.angaben().name()}" required></label>
+        <label>Anschrift (mehrzeilig)<textarea name="anschrift" rows="3" th:text="${f.angaben().anschrift()}" required></textarea></label>
+        <label>Steuernummer<input name="steuernummer" th:value="${f.angaben().steuernummer()}" required></label>
+        <label>E-Mail<input name="email" type="email" th:value="${f.angaben().email()}"></label>
+        <label>IBAN<input name="iban" th:value="${f.angaben().iban()}"></label>
+        <label>BIC<input name="bic" th:value="${f.angaben().bic()}"></label>
+        <label>Bank<input name="bank" th:value="${f.angaben().bank()}"></label>
+        <label class="haken"><input type="checkbox" name="kleinunternehmer" th:checked="${f.angaben().kleinunternehmer()}">
+            Kleinunternehmer (§ 19 UStG) – keine Umsatzsteuer auf Rechnungen</label>
+        <label>Inhaber (für Gewinn und Steuererklärung)
+            <select name="inhaber">
+                <option value="">– bitte wählen –</option>
+                <option th:each="p : ${personen}" th:value="${p.id().wert()}" th:text="${p.name()}"
+                        th:selected="${f.inhaber() != null and f.inhaber() == p.id().wert()}">Name</option>
+            </select>
+        </label>
+        <div><button class="knopf">Speichern</button></div>
+    </form>
+</main>
+</body>
+</html>

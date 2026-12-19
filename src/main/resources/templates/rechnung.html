@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<html lang="de" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragmente :: kopf('Rechnung')}"></head>
+<body>
+<header th:replace="~{fragmente :: navigation}"></header>
+<main class="inhalt">
+    <p class="brotkrumen"><a th:href="@{/buchhaltung/rechnungen}">Rechnungen</a> ›</p>
+    <h1 th:text="${r == null ? 'Neue Rechnung' : (r.nummer() == null ? 'Rechnungsentwurf' : (r.istStorno() ? 'Stornorechnung ' : 'Rechnung ') + r.nummer())}">Rechnung</h1>
+    <div th:replace="~{fragmente :: meldungen}"></div>
+
+    <th:block th:if="${r == null or r.status().name() == 'ENTWURF'}">
+        <p th:unless="${#lists.isEmpty(fehlt)}" class="meldung" th:text="|Zum Stellen fehlt noch: ${#strings.listJoin(fehlt, ', ')}|">fehlt</p>
+        <form th:action="@{/buchhaltung/rechnungen}" method="post">
+            <input type="hidden" name="id" th:if="${r != null}" th:value="${r.id()}">
+            <div class="filter">
+                <label>Kunde
+                    <select name="kunde">
+                        <option value="">– neuer Kunde –</option>
+                        <option th:each="k : ${kunden}" th:value="${k.id()}" th:text="${k.name()}"
+                                th:selected="${r != null and r.kunde().id() == k.id()}">Kunde</option>
+                    </select>
+                </label>
+                <label>oder neuer Kunde: Name<input name="neuerKunde"></label>
+                <label>Anschrift (mehrzeilig)<textarea name="neuerKundeAnschrift" rows="3"></textarea></label>
+                <label>Leistungszeitraum<input name="leistungszeitraum" th:value="${r == null ? '' : r.leistungszeitraum()}"
+                                              placeholder="z. B. März 2026 oder 15.03.2026" required></label>
+            </div>
+            <div class="tabelle-rahmen">
+                <table class="tabelle">
+                    <thead><tr><th>Leistung</th><th>Menge</th><th>Einheit</th><th>Einzelpreis €</th></tr></thead>
+                    <tbody>
+                    <tr th:each="p, i : ${zeilen}">
+                        <td><input th:name="|beschreibung${i.index}|" th:value="${p.beschreibung()}" aria-label="Leistung"></td>
+                        <td><input th:name="|menge${i.index}|" th:value="${fmt.menge(p.menge())}" size="5" inputmode="decimal" aria-label="Menge"></td>
+                        <td><input th:name="|einheit${i.index}|" th:value="${p.einheit()}" size="6" placeholder="Std." aria-label="Einheit"></td>
+                        <td><input th:name="|preis${i.index}|" th:value="${fmt.eingabe(p.einzelpreisCent())}" size="9" inputmode="decimal" aria-label="Einzelpreis"></td>
+                    </tr>
+                    </tbody>
+                </table>
+            </div>
+            <p class="leise" th:if="${firma.kleinunternehmer()}">Kleinunternehmer: Die Rechnung erhält den Hinweis „Gemäß § 19 UStG wird keine Umsatzsteuer berechnet.“</p>
+            <div class="aktionen">
+                <button class="knopf zweitrangig" name="aktion" value="speichern">Entwurf speichern</button>
+                <button class="knopf" name="aktion" value="stellen"
+                        onclick="return confirm('Rechnung jetzt stellen? Sie bekommt eine feste Nummer und kann danach nicht mehr geändert werden.')">Rechnung stellen</button>
+            </div>
+        </form>
+        <form th:if="${r != null}" th:action="@{/buchhaltung/rechnungen/{id}/loeschen(id=${r.id()})}" method="post"
+              onsubmit="return confirm('Entwurf löschen?')"><button class="link">Entwurf löschen</button></form>
+    </th:block>
+
+    <th:block th:if="${r != null and r.status().name() != 'ENTWURF'}">
+        <dl class="felder">
+            <dt>Kunde</dt><dd th:text="${r.kunde().name()}">Kunde</dd>
+            <dt>Rechnungsdatum</dt><dd th:text="${fmt.datum(r.rechnungsdatum())}">Datum</dd>
+            <dt>Leistungszeitraum</dt><dd th:text="${r.leistungszeitraum()}">Zeitraum</dd>
+            <dt>Betrag</dt><dd th:text="${fmt.euro(r.summeCent())}">0 €</dd>
+            <dt>Status</dt><dd th:text="${r.status().name() == 'BEZAHLT' ? 'bezahlt am ' + fmt.datum(r.bezahltAm()) : r.status().name().toLowerCase()}">Status</dd>
+        </dl>
+        <div class="tabelle-rahmen">
+            <table class="tabelle">
+                <thead><tr><th>Pos.</th><th>Leistung</th><th class="zahl">Menge</th><th>Einheit</th><th class="zahl">Einzelpreis</th><th class="zahl">Betrag</th></tr></thead>
+                <tbody><tr th:each="p : ${r.positionen()}">
+                    <td th:text="${p.nr()}">1</td><td th:text="${p.beschreibung()}">L</td><td class="zahl" th:text="${fmt.menge(p.menge())}">1</td>
+                    <td th:text="${p.einheit()}">Std.</td><td class="zahl" th:text="${fmt.euro(p.einzelpreisCent())}">0</td><td class="zahl" th:text="${fmt.euro(p.betragCent())}">0</td>
+                </tr></tbody>
+            </table>
+        </div>
+        <div class="aktionen">
+            <a class="knopf zweitrangig" th:if="${r.dokumentId() != null}" th:href="@{/dokumente/{id}(id=${r.dokumentId()})}">PDF im Archiv</a>
+            <form th:if="${r.status().name() == 'GESTELLT' and !r.istStorno()}" th:action="@{/buchhaltung/rechnungen/{id}/bezahlt(id=${r.id()})}" method="post" class="zeile">
+                <input type="date" name="am" th:value="${heute}" aria-label="bezahlt am" required>
+                <button class="knopf">Als bezahlt buchen</button>
+            </form>
+            <form th:if="${(r.status().name() == 'GESTELLT' or r.status().name() == 'BEZAHLT') and !r.istStorno()}"
+                  th:action="@{/buchhaltung/rechnungen/{id}/storno(id=${r.id()})}" method="post"
+                  onsubmit="return confirm('Rechnung stornieren? Es wird eine Stornorechnung mit eigener Nummer erstellt.')">
+                <button class="knopf zweitrangig">Stornieren</button>
+            </form>
+        </div>
+    </th:block>
+</main>
+</body>
+</html>

@@ -6,8 +6,11 @@ einem eigenen Rechner im Heimnetz, ohne Cloud, ohne Telemetrie und ohne externe 
 
 ## Was hausAkte kann
 
-- **Erfassen:** Fotos direkt vom Handy (installierbare Web-App), Upload im Browser oder Netzwerkscanner
-  über eine Windows-Freigabe. Mehrere Fotos eines Briefs werden zu einem mehrseitigen Dokument zusammengeführt.
+- **Erfassen:** Fotos direkt vom Handy (installierbare Web-App), Upload im Browser, Netzwerkscanner
+  über eine Windows-Freigabe oder Anhänge aus einem eigenen **Mail-Ordner** (IMAP, auf Knopfdruck oder automatisch).
+  Mehrere Fotos eines Briefs werden zu einem mehrseitigen Dokument zusammengeführt.
+- **Formate:** JPG, PNG, HEIC, PDF, ZIP sowie **Excel, Word und CSV** (über LibreOffice; der Text kommt direkt aus der
+  Datei, ohne Texterkennung).
 - **Lesen:** Bildaufbereitung und Texterkennung mit Tesseract/OCRmyPDF. Das Ergebnis ist ein durchsuchbares PDF.
 - **Erkennen und einsortieren:** Dokumentart und Person werden in drei Stufen bestimmt:
   1. Regeln mit Stichwörtern,
@@ -24,6 +27,13 @@ einem eigenen Rechner im Heimnetz, ohne Cloud, ohne Telemetrie und ohne externe 
 - **Gehaltsabrechnungen** werden ausgelesen und nachgerechnet. Der Abgleich mit dem Dienstplan richtet sich nach dem
   Tarif Sicherheitsdienstleistungen NRW (siehe [docs/tarif](docs/tarif/README.md)). Für andere Tarife muss man
   `Tarif` anpassen.
+- **Steuer:** Ausfüllhilfe und Schätzung der Einkommensteuer (ab 2026) mit Zusammen-/Einzelveranlagung, Werten aus
+  Lohnsteuerbescheinigungen und Dienstplänen sowie steuerlich relevanten Beträgen, die hausAkte im Hintergrund aus
+  Belegen sammelt (Kita, Handwerker, Nebenkosten, Krankheitskosten, Spenden). Regeln mit Quellen in
+  [docs/steuer](docs/steuer/README.md). Keine Steuerberatung – verbindlich ist der Bescheid.
+- **Buchhaltung** für eine nebenberufliche Selbstständigkeit (Kleinunternehmer): Rechnungen schreiben (PDF,
+  fortlaufende Nummern, Storno), EÜR-Journal mit unveränderbaren Buchungen (GoBD), Gewinn fließt in die Steuer.
+  Siehe [docs/buchhaltung.md](docs/buchhaltung.md).
 - **Datensicherung:** verschlüsselt mit restic, nächtlich per cron. Die Startseite zeigt, ob die letzte Sicherung
   geklappt hat.
 
@@ -44,7 +54,7 @@ chmod 600 .env
 ./bauen.sh                    # Werkzeug-Image (OCR), JAR mit allen Tests, Container starten
 ```
 
-`./bauen.sh` ist auch der Weg für jedes Update. Beim ersten Mal lädt Docker die OCR-Werkzeuge (~500 MB).
+`./bauen.sh` ist auch der Weg für jedes Update. Beim ersten Mal lädt Docker die OCR-Werkzeuge und LibreOffice (~1,5 GB).
 
 Danach ist hausAkte unter `https://<HAUSAKTE_HOST>` erreichbar, z. B. https://hausakte.fritz.box. Angemeldet wird
 mit `HAUSAKTE_ADMIN_LOGIN` und `HAUSAKTE_ADMIN_PASSWORT` aus der `.env`.
@@ -75,6 +85,15 @@ Zertifizierungsstelle mit (Caddy `tls internal`), der das Handy einmal vertrauen
 - Alles, was dort landet, wird nach etwa 30 Sekunden abgeholt und wie ein Upload verarbeitet.
 - Am Drucker ein Profil „Scannen an Netzwerk“ mit diesem Pfad, Benutzer und Passwort anlegen, Dateityp „PDF mehrseitig“.
 - Kann der Drucker nur das alte Freigabe-Protokoll: `HAUSAKTE_SCAN_MIN_PROTOKOLL=NT1` in die `.env`.
+
+## Dokumente per Mail
+
+- Im Postfach einen eigenen Ordner anlegen (Standard: `hausAkte`) und IMAP erlauben, am besten mit einem
+  anwendungsspezifischen Passwort.
+- In der `.env`: `HAUSAKTE_MAIL_AKTIV=true`, `HAUSAKTE_MAIL_HOST`, `HAUSAKTE_MAIL_BENUTZER`, `HAUSAKTE_MAIL_PASSWORT`.
+- hausAkte liest **nur diesen Ordner**. PDF-, Bild-, Excel- und Word-Anhänge werden übernommen, die Mail wandert nach
+  `hausAkte/importiert` (ohne brauchbaren Anhang: `hausAkte/nicht übernommen`).
+- Abgeholt wird auf Knopfdruck unter **Hochladen**; dort lässt sich auch „automatisch alle 5 Minuten“ einschalten.
 
 ## Datensicherung
 

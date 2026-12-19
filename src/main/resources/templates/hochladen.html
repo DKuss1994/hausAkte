@@ -5,12 +5,13 @@
 <header th:replace="~{fragmente :: navigation}"></header>
 <main class="inhalt">
     <h1>Hochladen</h1>
+    <div th:replace="~{fragmente :: meldungen}"></div>
     <form id="upload" th:action="@{/hochladen}" method="post" enctype="multipart/form-data">
         <label class="ablagezone" id="ablagezone">
             <input id="dateien" name="dateien" type="file" multiple
-                   accept="image/jpeg,image/png,image/heic,image/heif,.heic,.heif,application/pdf,.zip,application/zip">
+                   accept="image/jpeg,image/png,image/heic,image/heif,.heic,.heif,application/pdf,.zip,application/zip,.xlsx,.xlsm,.xls,.ods,.csv,.docx,.doc,.odt">
             <strong>Dateien auswählen</strong>
-            <span>oder hierher ziehen – JPG, PNG, HEIC, PDF oder ZIP</span>
+            <span>oder hierher ziehen – JPG, PNG, HEIC, PDF, ZIP, Excel, Word oder CSV</span>
         </label>
         <label>Gehört zu
             <select name="person" id="person">
@@ -20,6 +21,24 @@
         </label>
         <button type="submit">Hochladen</button>
     </form>
+
+    <section class="mail-abruf karte">
+        <h2>Aus dem Mail-Ordner „hausAkte“</h2>
+        <th:block th:if="${mailEingerichtet}">
+            <p class="leise">Mails mit Dokumenten in den Ordner „hausAkte“ verschieben, dann hier abholen. PDF- und Bild-Anhänge werden
+                übernommen; die Mails wandern danach nach „hausAkte/importiert“.</p>
+            <div class="aktionen">
+                <form th:action="@{/mail/abholen}" method="post"><button class="knopf">Mails jetzt abholen</button></form>
+                <form th:action="@{/mail/automatisch}" method="post">
+                    <input type="hidden" name="an" th:value="${!mailAutomatisch}">
+                    <button class="knopf zweitrangig" th:text="${mailAutomatisch} ? 'Automatik ausschalten' : 'Automatisch alle 5 Minuten abholen'">Automatik</button>
+                </form>
+            </div>
+            <p class="leise" th:text="${mailAutomatisch} ? 'Automatik ist an: alle 5 Minuten.' : 'Abgeholt wird nur auf Knopfdruck.'">Stand</p>
+        </th:block>
+        <p th:unless="${mailEingerichtet}" class="leise">Der Mail-Abruf ist noch nicht eingerichtet: in der <code>.env</code>
+            <code>HAUSAKTE_MAIL_AKTIV=true</code>, Benutzer und Passwort eintragen und die App neu starten.</p>
+    </section>
 
     <ul class="liste ergebnisse" id="ergebnisse">
         <li th:each="e : ${ergebnisse}" th:classappend="${#strings.toLowerCase(e.art)}">

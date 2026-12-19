@@ -43,6 +43,13 @@ hausakte:
     bekannte-namen: >-
       Nachtschicht 1, Tagschicht 1, Tagschicht 1 Wochenende, Tagschicht 2 Früh, Tagschicht 2 Spät,
       Urlaub, Freiwunsch - gesamt, Freiwunsch - tags, NORD Leitstelle, NORD Leitstelle 2025
+  mail:                        # Dokumente aus einem eigenen Mail-Ordner abholen (IMAP); nur dieser Ordner wird gelesen
+    aktiv: ${HAUSAKTE_MAIL_AKTIV:false}
+    host: ${HAUSAKTE_MAIL_HOST:imap.web.de}
+    port: ${HAUSAKTE_MAIL_PORT:993}
+    benutzer: ${HAUSAKTE_MAIL_BENUTZER:}
+    passwort: ${HAUSAKTE_MAIL_PASSWORT:}
+    ordner: ${HAUSAKTE_MAIL_ORDNER:hausAkte}
   daten:
     verzeichnis: ${HAUSAKTE_DATEN_VERZEICHNIS:/data}
   erst-einrichtung:            # nur beim allerersten Start (keine Benutzer in der Datenbank)

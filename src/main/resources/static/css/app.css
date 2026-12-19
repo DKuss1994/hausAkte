@@ -214,3 +214,16 @@ form.loeschen { margin-top: 2rem; }
 .seiten .knoepfe button { padding: .4rem .7rem; min-height: 40px; }
 .aufnahme progress { width: 100%; }
 .unsichtbar { position: absolute; width: 1px; height: 1px; opacity: 0; overflow: hidden; }
+.steuer-ergebnis { margin: 1rem 0; }
+.steuer-ergebnis h2 { margin-top: 0; }
+.steuer-felder { display: grid; gap: .6rem 1rem; grid-template-columns: repeat(auto-fit, minmax(16rem, 1fr)); }
+.steuer-felder label { display: grid; gap: .15rem; font-size: .85rem; }
+.steuer-felder input { padding: .45rem; font-size: 1rem; }
+.steuer-felder small { font-size: .75rem; }
+.von-hand { border-color: #c08a1e !important; }
+.tabelle tr.summe td { font-weight: 600; border-top: 1px solid var(--rand); }
+.posten-aktionen { display: flex; flex-wrap: wrap; gap: .3rem; align-items: center; }
+.tabelle tr.verworfen td { color: var(--leise); text-decoration: line-through; }
+.buchen-zeile { display: flex; flex-wrap: wrap; gap: .4rem; align-items: center; padding: .5rem .75rem; margin-bottom: .5rem; }
+.buchen-zeile a { flex: 1 1 12rem; }
+.tabelle tr.storno td { color: var(--leise); font-style: italic; }

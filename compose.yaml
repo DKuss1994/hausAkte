@@ -34,6 +34,11 @@ services:
       HAUSAKTE_PERSONEN: ${HAUSAKTE_PERSONEN:-}
       HAUSAKTE_LLM_URL: http://host.docker.internal:11435
       HAUSAKTE_LLM_MODELL: ${HAUSAKTE_LLM_MODELL:-qwen2.5:7b-instruct}
+      HAUSAKTE_MAIL_AKTIV: ${HAUSAKTE_MAIL_AKTIV:-false}
+      HAUSAKTE_MAIL_HOST: ${HAUSAKTE_MAIL_HOST:-imap.web.de}
+      HAUSAKTE_MAIL_BENUTZER: ${HAUSAKTE_MAIL_BENUTZER:-}
+      HAUSAKTE_MAIL_PASSWORT: ${HAUSAKTE_MAIL_PASSWORT:-}
+      HAUSAKTE_MAIL_ORDNER: ${HAUSAKTE_MAIL_ORDNER:-hausAkte}
       TZ: Europe/Berlin
     extra_hosts:
       - "host.docker.internal:host-gateway"

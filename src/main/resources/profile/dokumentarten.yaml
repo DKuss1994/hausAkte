@@ -27,6 +27,14 @@
   schluesselwoerter: [Lohnsteuerbescheinigung, Ausdruck der elektronischen Lohnsteuerbescheinigung]
   ziel: "{person}/Steuern/{jahr}"
 
+- schluessel: selbststaendigkeit
+  name: Selbstständigkeit (Einnahmen & Ausgaben)
+  schluesselwoerter: [Kleinunternehmer, § 19 UStG, Gewerbeanmeldung, Fragebogen zur steuerlichen Erfassung, Leistungszeitraum,
+                      Rechnungsempfänger, Honorarrechnung, Betriebsausgabe]
+  ziel: "{person}/Selbstständigkeit/{jahr}"
+  steuer: true
+  aufbewahrung_jahre: 10
+
 - schluessel: arbeitsvertrag
   name: Arbeitsvertrag & Arbeitgeber
   schluesselwoerter: [Arbeitsvertrag, Arbeitgeber, Arbeitszeugnis, Kündigung des Arbeitsverhältnisses, Abmahnung, Urlaubsantrag]
@@ -50,7 +58,7 @@
 
 - schluessel: behoerde
   name: Behördenschreiben
-  schluesselwoerter: [Bürgeramt, Stadt Musterstadt, Familienkasse, Kindergeld, Elterngeld, Landesamt, Bescheid, Ordnungsamt]
+  schluesselwoerter: [Elterngeld, Kindergeld, Bürgeramt, Stadt Musterstadt, Familienkasse, Elterngeldstelle, ElterngeldPlus, Basiselterngeld, Elternzeit, Landesamt, Bescheid, Ordnungsamt]
   ziel: "{person}/Behörden"
 
 - schluessel: rente

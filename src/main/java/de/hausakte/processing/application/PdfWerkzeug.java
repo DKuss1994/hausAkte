@@ -13,4 +13,9 @@ public interface PdfWerkzeug {
 
     /** Erzeugt aus Seitenbildern ein durchsuchbares PDF. */
     void durchsuchbar(List<Path> bilder, Path ziel);
+
+    /** Wandelt eine Büro-Datei (Excel, Word, CSV …) mit LibreOffice in ein PDF um. */
+    default void ausBuero(Path original, Path ziel) {
+        throw new UnsupportedOperationException("Büro-Dateien werden hier nicht unterstützt.");
+    }
 }

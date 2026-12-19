@@ -56,6 +56,18 @@ class WerkzeugeIT {
     }
 
     @Test
+    void excel_csv_wird_mit_libreoffice_zu_pdf_und_der_text_ist_exakt() throws Exception {
+        Path csv = java.nio.file.Files.writeString(ordner.resolve("Einnahmen 2026.csv"),
+                "Datum;Kunde;Betrag\n15.03.2026;Musterfirma GmbH;1.250,00\n02.04.2026;Beispiel AG;480,50\n");
+        Path ziel = ordner.resolve("tabelle.pdf");
+        pdf.ausBuero(csv, ziel);
+
+        String text = String.join("\n", pdf.textJeSeite(ziel));
+        assertThat(text).contains("Musterfirma GmbH", "1.250,00", "480,50", "15.03.2026");
+        assertThat(pdf.rasterisieren(ziel, java.nio.file.Files.createDirectories(ordner.resolve("csv-seiten")))).isNotEmpty();
+    }
+
+    @Test
     void erzeugt_durchsuchbares_pdf_und_liest_den_text_wieder_aus() {
         Path ziel = ordner.resolve("ergebnis.pdf");
         pdf.durchsuchbar(List.of(dokument(), Werkzeuge.textbild(ordner.resolve("seite2.png"), "Zweite Seite Abrechnung")), ziel);
