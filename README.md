@@ -100,6 +100,8 @@ Zertifizierungsstelle mit (Caddy `tls internal`), der das Handy einmal vertrauen
 - `./sichern.sh` sichert Datenbank, alle Dateien, die lokale Zertifizierungsstelle und die `.env` **verschlüsselt**
   mit restic nach `HAUSAKTE_SICHERUNG_ZIEL`. Behalten werden 7 tägliche, 4 wöchentliche und 12 monatliche Stände.
 - `./sichern.sh --zeitplan` richtet die nächtliche Sicherung um 03:00 ein.
+- `./sichern.sh --pruefen` prüft die Sicherung auf Beschädigung (sonntags automatisch), `./sichern.sh --probe` spielt den
+  neuesten Stand probeweise in eine Wegwerf-Datenbank ein (monatlich automatisch). Ergebnisse stehen auf der Startseite.
 - `./sichern.sh --liste` zeigt alle Stände, `./wiederherstellen.sh [stand]` spielt einen Stand zurück.
 - `sudo deploy/zweite-platte-einrichten.sh /dev/sdX1 <benutzer>` richtet eine zweite Platte als Sicherungsziel ein.
   **Achtung: Die Partition wird dabei formatiert.**

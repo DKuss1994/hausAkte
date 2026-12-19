@@ -14,6 +14,37 @@ public record Sicherungsstand(Stufe stufe, String text, String hinweis) {
     /** Darunter wird es auf der Sicherungsplatte eng (restic braucht Platz für neue Stände). */
     static final long KNAPP_GB = 20;
 
+    /** Länger her als das: Hinweis, dass die Prüfung bzw. Probe-Wiederherstellung nicht mehr läuft. */
+    static final Duration PRUEFUNG_HOECHSTENS = Duration.ofDays(9);
+    static final Duration PROBE_HOECHSTENS = Duration.ofDays(35);
+
+    /** Wie {@link #bewerte(Sicherungsstatus, Instant)}, zusätzlich mit wöchentlicher Prüfung und monatlicher Probe-Wiederherstellung. */
+    public static Sicherungsstand bewerte(Sicherungsstatus status, Pruefstatus pruefung, Pruefstatus probe, Instant jetzt) {
+        Sicherungsstand basis = bewerte(status, jetzt);
+        if (basis.stufe() == Stufe.WARNUNG) return basis;
+        if (pruefung != null && !pruefung.erfolg()) {
+            return new Sicherungsstand(Stufe.WARNUNG, "Sicherung beschädigt? Prüfung am " + DeutschesFormat.datumZeit(pruefung.zeit())
+                    + " fehlgeschlagen", pruefung.meldung());
+        }
+        if (probe != null && !probe.erfolg()) {
+            return new Sicherungsstand(Stufe.WARNUNG, "Probe-Wiederherstellung am " + DeutschesFormat.datumZeit(probe.zeit())
+                    + " fehlgeschlagen", probe.meldung());
+        }
+        String text = basis.text()
+                + (pruefung == null ? "" : " · geprüft " + DeutschesFormat.datum(pruefung.zeit()))
+                + (probe == null ? "" : " · Probe-Wiederherstellung " + DeutschesFormat.datum(probe.zeit()));
+        if (pruefung == null || probe == null) {
+            return new Sicherungsstand(Stufe.HINWEIS, text, "Die Sicherung wird noch nicht regelmäßig geprüft. Einmal ./sichern.sh --zeitplan "
+                    + "ausführen (Prüfung sonntags, Probe-Wiederherstellung monatlich).");
+        }
+        if (Duration.between(pruefung.zeit(), jetzt).compareTo(PRUEFUNG_HOECHSTENS) > 0
+                || Duration.between(probe.zeit(), jetzt).compareTo(PROBE_HOECHSTENS) > 0) {
+            return new Sicherungsstand(Stufe.HINWEIS, text, "Die regelmäßige Prüfung der Sicherung ist überfällig – läuft der Zeitplan "
+                    + "(./sichern.sh --zeitplan)?");
+        }
+        return new Sicherungsstand(basis.stufe(), text, basis.hinweis());
+    }
+
     public static Sicherungsstand bewerte(Sicherungsstatus status, Instant jetzt) {
         if (status == null || status.zeit() == null) {
             return new Sicherungsstand(Stufe.WARNUNG, "Noch keine Sicherung",

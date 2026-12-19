@@ -28,9 +28,22 @@ class StartController {
 
     @GetMapping("/")
     String start(Model model) {
-        model.addAttribute("sicherung", Sicherungsstand.bewerte(status(), Instant.now()));
+        model.addAttribute("sicherung", Sicherungsstand.bewerte(status(), pruefstatus("sicherung-pruefung.json"),
+                pruefstatus("sicherung-probe.json"), Instant.now()));
         model.addAttribute("fristen", fristen.naechste(5));
         return "start";
+    }
+
+    private de.hausakte.portal.domain.Pruefstatus pruefstatus(String name) {
+        Path datei = statusdatei.resolveSibling(name);
+        try {
+            if (!Files.exists(datei)) return null;
+            JsonNode n = json.readTree(Files.readString(datei));
+            return new de.hausakte.portal.domain.Pruefstatus(Instant.parse(n.get("zeit").asString()), n.get("erfolg").asBoolean(),
+                    n.get("meldung").asString());
+        } catch (Exception e) {
+            return new de.hausakte.portal.domain.Pruefstatus(Instant.now(), false, "Statusdatei " + name + " ist unlesbar.");
+        }
     }
 
     private Sicherungsstatus status() {

@@ -24,7 +24,7 @@ for i in $(seq 1 90); do
     [ "$(docker compose exec -T db psql -U hausakte -d postgres -tAc "select extract(epoch from now() - pg_postmaster_start_time()) > 3" 2>/dev/null)" = "t" ] && break
     sleep 1
 done
-docker compose exec -T db psql -q -U hausakte -c "create table probe (id int, text text); insert into probe select g, 'Zeile ' || g from generate_series(1, 500) g;"
+docker compose exec -T db psql -q -U hausakte -c "create table probe (id int, text text); insert into probe select g, 'Zeile ' || g from generate_series(1, 500) g; create table dokument (id int, erfasst_am timestamptz default now() - interval '1 hour'); insert into dokument (id) select generate_series(1, 3);"
 head -c 300000 /dev/urandom > "$HAUSAKTE_DATEN/originals/2026/12/foto.jpg"
 echo "Dienstplanauskunft" > "$HAUSAKTE_DATEN/originals/2026/12/text.txt"
 docker compose exec -T caddy sh -c 'mkdir -p /data/caddy && echo zertifikat > /data/caddy/probe.crt'
@@ -42,6 +42,13 @@ echo "== Sichern"
 pruefe "Statusdatei meldet Erfolg" 'grep -q "\"erfolg\":true" "$HAUSAKTE_DATEN/sicherung-status.json"'
 pruefe "Sicherung ist verschlüsselt (kein Klartext im Ziel)" '! grep -rq "Dienstplanauskunft" "$HAUSAKTE_SICHERUNG_ZIEL"'
 
+echo "== Prüfen und Probe-Wiederherstellung"
+"$WURZEL/sichern.sh" --pruefen > /dev/null
+pruefe "Prüfung meldet unbeschädigt" 'grep -q "\"erfolg\":true" "$HAUSAKTE_DATEN/sicherung-pruefung.json"'
+"$WURZEL/sichern.sh" --probe > /dev/null
+pruefe "Probe-Wiederherstellung erfolgreich" 'grep -q "\"erfolg\":true" "$HAUSAKTE_DATEN/sicherung-probe.json"'
+pruefe "Probe räumt auf (kein Wegwerf-Container übrig)" '! docker ps -a --format "{{.Names}}" | grep -q "^hausakte-probe-"'
+
 echo "== Alles löschen"
 rm -rf "$HAUSAKTE_DATEN/originals"
 docker compose exec -T db psql -q -U hausakte -c "drop table probe;"
@@ -54,4 +61,8 @@ pruefe "alle Dateien mit identischer Prüfsumme" '[ "$vorher" = "$nachher" ]'
 pruefe "Datenbank vollständig (500 Zeilen)" '[ "$(docker compose exec -T db psql -U hausakte -tAc "select count(*) from probe")" = "500" ]'
 pruefe "Zertifizierungsstelle wiederhergestellt" '[ "$(docker compose exec -T caddy cat /data/caddy/probe.crt)" = "zertifikat" ]'
 pruefe "vorherige Dateien als Sicherheitskopie behalten" 'ls -d "$HAUSAKTE_DATEN".vorher-* > /dev/null'
+echo "== Fehlerfall: beschädigte Sicherung"
+rm -f "$(find "$HAUSAKTE_SICHERUNG_ZIEL/data" -type f | head -1)"
+pruefe "Prüfung erkennt fehlende Daten" '! "$WURZEL/sichern.sh" --pruefen > /dev/null 2>&1'
+pruefe "und meldet es in der Statusdatei" 'grep -q "\"erfolg\":false" "$HAUSAKTE_DATEN/sicherung-pruefung.json"'
 echo "== Sicherungstest bestanden"

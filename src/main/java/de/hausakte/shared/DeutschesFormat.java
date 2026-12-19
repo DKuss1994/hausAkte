@@ -14,6 +14,12 @@ public final class DeutschesFormat {
     private DeutschesFormat() {
     }
 
+    private static final DateTimeFormatter DATUM = DateTimeFormatter.ofPattern("dd.MM.yyyy").withZone(ZEITZONE);
+
+    public static String datum(Instant zeitpunkt) {
+        return DATUM.format(zeitpunkt);
+    }
+
     public static String datumZeit(Instant zeitpunkt) {
         return DATUM_ZEIT.format(zeitpunkt);
     }
